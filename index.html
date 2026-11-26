@@ -418,7 +418,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.12 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.13 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -646,6 +646,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       <input id="rGun" type="date">
       <div class="movement-summary" id="gunOzet"></div>
       <div class="kaydir"><table id="gunTablo"></table></div>
+      <div id="gunCikisTarih" style="margin-top:12px"></div>
     </div>
       </div>
       <div class="stock-col">
@@ -1160,6 +1161,84 @@ function seriNoOtomatikDoldur(kayitlar){
   });
 }
 function isoToTR(i){ const [y,m,d] = i.split('-'); return `${d}.${m}.${y}`; }
+function bazTarihAl(t){
+  const c = seriNoCoz(t);
+  return c ? c.bazTarih : ((t || '').trim() || '(tarih yok)');
+}
+function tarihSirala(a, b){
+  const ia = trToISO(a), ib = trToISO(b);
+  if(ia && ib) return ia.localeCompare(ib);
+  if(ia) return -1;
+  if(ib) return 1;
+  return String(a).localeCompare(String(b), 'tr');
+}
+function tarihDagilimiHesapla(kayitlar){
+  const urunHarita = {}, tarihHarita = {};
+  kayitlar.forEach(k => {
+    const u = urunNorm(k.urun) || '(ürün yok)';
+    const t = bazTarihAl(k.tarih);
+    tarihHarita[t] = (tarihHarita[t] || 0) + 1;
+    if(!urunHarita[u]) urunHarita[u] = { toplam:0, tarihler:{} };
+    urunHarita[u].toplam++;
+    urunHarita[u].tarihler[t] = (urunHarita[u].tarihler[t] || 0) + 1;
+  });
+  const urunler = Object.entries(urunHarita)
+    .sort((a, b) => b[1].toplam - a[1].toplam || a[0].localeCompare(b[0], 'tr'))
+    .map(([urun, v]) => ({
+      urun,
+      toplam: v.toplam,
+      tarihler: Object.entries(v.tarihler).sort((a, b) => tarihSirala(a[0], b[0]))
+    }));
+  const tarihler = Object.entries(tarihHarita).sort((a, b) => tarihSirala(a[0], b[0]));
+  return { toplam: kayitlar.length, urunler, tarihler };
+}
+function tarihDagilimiMetin(kayitlar, baslik){
+  const d = tarihDagilimiHesapla(kayitlar);
+  const satirlar = [`${baslik} (Toplam ${d.toplam} bidon)`];
+  d.urunler.forEach(u => {
+    satirlar.push(`• ${u.urun} (${u.toplam} bidon):`);
+    u.tarihler.forEach(([t, n]) => satirlar.push(`   - ${t}: ${n} bidon`));
+  });
+  return satirlar.join('\n');
+}
+function tarihDagilimiHtml(kayitlar, baslik, kopyaId){
+  const d = tarihDagilimiHesapla(kayitlar);
+  if(!d.toplam) return '';
+  window.__kopyaMetin = window.__kopyaMetin || {};
+  window.__kopyaMetin[kopyaId] = tarihDagilimiMetin(kayitlar, baslik);
+  const bloklar = d.urunler.map(u => {
+    const tSatir = u.tarihler.map(([t, n]) =>
+      `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--kart);border:1px solid var(--cizgi);border-radius:8px;padding:3px 8px;margin:2px 4px 2px 0;font-size:12px;color:var(--yazi)"><b>${esc(t)}</b><span>→ ${n} bidon</span></span>`
+    ).join('');
+    return `<div style="margin-top:6px"><div style="font-size:12px;font-weight:700;color:var(--yazi)">${esc(u.urun)} <span style="color:var(--tuz)">(${u.toplam} bidon)</span></div><div style="margin-top:3px;display:flex;flex-wrap:wrap">${tSatir}</div></div>`;
+  }).join('');
+  return `<div style="margin-top:10px;padding:10px 12px;background:var(--tuz-acik);border:1px solid var(--cizgi);border-radius:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="font-size:12px;font-weight:800;color:var(--tuz)">📅 ${esc(baslik)} (${d.toplam} bidon)</div>
+      <button type="button" class="ikincil" data-kopya="${esc(kopyaId)}" style="width:auto;min-height:32px;padding:0 10px;font-size:12px;font-weight:700">📋 Özeti Kopyala</button>
+    </div>
+    ${bloklar}
+  </div>`;
+}
+function metinKopyala(metin, btn){
+  const bitti = () => {
+    if(!btn) return;
+    const eski = btn.textContent;
+    btn.textContent = '✓ Kopyalandı';
+    setTimeout(() => { btn.textContent = eski; }, 1600);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(metin).then(bitti).catch(() => { prompt('Kopyalamak için seçin:', metin); });
+  } else {
+    prompt('Kopyalamak için seçin:', metin);
+  }
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-kopya]');
+  if(!btn) return;
+  const m = window.__kopyaMetin && window.__kopyaMetin[btn.dataset.kopya];
+  if(m) metinKopyala(m, btn);
+});
 function mesaj(id, msg, tur = 'bilgi'){ $(id).innerHTML = msg ? `<div class="durum ${tur}">${esc(msg)}</div>` : ''; }
 const bul = id => DB.bidonlar.find(b => String(b.id) === String(id));
 // Üretime verilen bidon ertesi güne kalmaz: iade edilmediyse "kullanıldı" sayılır ve stoktan düşer.
@@ -1953,20 +2032,28 @@ function listeCiz(){
   camChipler(); camSonCiz();
   if(!liste.length){ $('tOzet').textContent = 'Liste boş'; $('tListe').innerHTML = ''; $('tKaydet').textContent = 'Kaydet'; $('tKaydet').disabled = true; return; }
   let h = `<b>${liste.length}</b> bidon` + (uy ? ` · uyarı ${uy}` : '') + (ks ? ` · kayıtsız ${ks}` : '') + (tmod !== 'CIKIS' && $('cBolge').value.trim() ? ` · bölge <b>${esc($('cBolge').value.trim())}</b>` : '');
-  const say = {}; 
-  liste.forEach(o => { 
-    let u = '(ürün yok)';
+  const say = {}, ozetKayitlar = [];
+  liste.forEach(o => {
+    let u = '(ürün yok)', t = '';
     if(tmod === 'GIRIS'){
       if(o.etiket && o.etiket.urun) u = o.etiket.urun;
-      else if($('cUrun').value) u = urunNorm($('cUrun').value); // Hâlâ okunmadıysa ortak ürünü baz al
+      else if($('cUrun').value) u = urunNorm($('cUrun').value);
+      if(o.etiket && o.etiket.tarih) t = o.etiket.tarih;
+      else if($('cTarih').value) t = $('cTarih').value.trim();
     } else {
       const b = bul(o.id);
-      if(b && b.urun) u = b.urun;
+      if(b && b.urun) u = urunNorm(b.urun);
+      if(b && b.tarih) t = b.tarih;
     }
-    say[u] = (say[u] || 0) + 1; 
+    say[u] = (say[u] || 0) + 1;
+    if(o.tur !== 'kayitsiz') ozetKayitlar.push({ urun:u, tarih:t });
   });
   const s = Object.entries(say).sort((a, b) => b[1] - a[1]).map(([u, n]) => `<b>${n}</b> ${esc(u)}`).join(' + ');
   if(s) h += `<div class="kucuk" style="margin-top:8px;padding:8px 10px;background:var(--tuz-acik);color:var(--tuz);border-radius:10px;font-weight:600;line-height:1.4">📦 Kayıt Edilecek Miktar:<br>${s}</div>`;
+  if(ozetKayitlar.length){
+    const baslik = `${isoToTR(bugunISO())} ${ISLEM_AD[tmod]} Tarih Dağılımı`;
+    h += tarihDagilimiHtml(ozetKayitlar, baslik, 'topluOzet');
+  }
   $('tOzet').innerHTML = h;
   $('tListe').innerHTML = liste.map(o => {
     const b = bul(o.id);
@@ -2241,9 +2328,11 @@ function ozetDetayCiz(){
   let ic = '';
   if(k === 'uretim'){
     const par = grupla(l, b => cikisParti[String(b.id)]).filter(([ad]) => ad !== '(yok)');
+    const tarihBlok = tarihDagilimiHtml(l, `${isoToTR(bugunISO())} Üretime Verilenlerin Tarih Dağılımı`, 'uretimOzet');
     ic = `<p class="od-cumle">Bugün üretime verilen <b>${tr(toplam)}</b> bidon var.</p><p class="od-not">İade edilmeyenler yarın otomatik "kullanıldı" sayılır ve stoktan düşer. Aynı gün geri gelenler için Toplu → İade kullan.</p>
-      <div class="od-alt">ÜRÜNE GÖRE</div>${barlar(grupla(l, b => b.urun))}${par.length ? `<div class="od-alt">PARTİ / HAT'A GÖRE</div>${barlar(par)}` : ''}
-      <div class="od-alt">BİDONLAR (${tr(toplam)})</div><div class="od-liste">${l.slice().sort((a, b) => String(b.son).localeCompare(String(a.son))).slice(0, 200).map(b => `<div><b>${esc(b.id)}</b><span>${esc([b.urun, String(b.son || '').slice(11, 16), cikisParti[String(b.id)], b.kisi].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;
+      ${tarihBlok}
+      <div class="od-alt">ÜRÜNE GÖRE</div>${barlar(grupla(l, b => urunNorm(b.urun)))}${par.length ? `<div class="od-alt">PARTİ / HAT'A GÖRE</div>${barlar(par)}` : ''}
+      <div class="od-alt">BİDONLAR (${tr(toplam)})</div><div class="od-liste">${l.slice().sort((a, b) => String(b.son).localeCompare(String(a.son))).slice(0, 200).map(b => `<div><b>${esc(b.id)}</b><span>${esc([b.urun, b.tarih, String(b.son || '').slice(11, 16), cikisParti[String(b.id)], b.kisi].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>`;
   } else if(k === 'saha'){
     ic = `<p class="od-cumle">Sahada şu an <b>${tr(toplam)}</b> bidon var.</p><div class="od-alt">ÜRÜNE GÖRE</div>${barlar(grupla(l, b => b.urun))}
       <div class="od-alt">BÖLGEYE GÖRE</div>${barlar(grupla(l, b => b.bolge || BOLGESIZ).slice(0, 8))}${l.length ? `<div class="od-alt">BİDONLAR (${tr(toplam)}${toplam > 200 ? ', ilk 200' : ''})</div><div class="od-liste">${l.slice().sort((a, b) => String(a.id).localeCompare(String(b.id), 'tr', { numeric:true })).slice(0, 200).map(b => `<div><b>${esc(b.id)}</b><span>${esc([b.urun, b.tarih, b.bolge].filter(Boolean).join(' · '))}</span></div>`).join('')}</div>` : ''}`;
@@ -2263,7 +2352,19 @@ function ozetDetayCiz(){
 }
 document.addEventListener('click', e => {
   if(!$('sStok') || $('sStok').classList.contains('gizle')) return;
-  if(e.target.closest('[data-ozet-xls]')){ const k = e.target.closest('[data-ozet-xls]').dataset.ozetXls; excelYaz(`${k}-${bugunISO()}.xlsx`, [[OZET_BASLIK[k].slice(0, 31), ozetListe(k).map(bidonSatir)]]); return; }
+  if(e.target.closest('[data-ozet-xls]')){
+    const k = e.target.closest('[data-ozet-xls]').dataset.ozetXls, l = ozetListe(k);
+    const d = tarihDagilimiHesapla(l), ozetSatirlar = [];
+    d.urunler.forEach(u => {
+      const st = stokCoz(u.urun);
+      u.tarihler.forEach(([t, n]) => ozetSatirlar.push({ 'Stok Kodu': st.kod || '-', 'Stok Adı': st.ad || u.urun, 'Üretim Tarihi': t, 'Bidon Adedi': n }));
+    });
+    excelYaz(`${k}-${bugunISO()}.xlsx`, [
+      ['Tarih Özeti', ozetSatirlar],
+      [OZET_BASLIK[k].slice(0, 31), l.map(bidonSatir)]
+    ]);
+    return;
+  }
   if(e.target.closest('[data-ozet-kapat]')){ acikOzet = null; ozetDetayCiz(); return; }
   const c = e.target.closest('[data-ozet]'); if(!c) return;
   acikOzet = acikOzet === c.dataset.ozet ? null : c.dataset.ozet; ozetDetayCiz();
@@ -2320,7 +2421,8 @@ $('bolgeGrafik').addEventListener('keydown', e => {
 function gunTablo(){
   if(!$('rGun').value) $('rGun').value = bugunISO();
   const gun = $('rGun').value, say = {};
-  DB.hareketler.filter(h => h.gun === gun).forEach(h => {
+  const gunHareketleri = DB.hareketler.filter(h => h.gun === gun);
+  gunHareketleri.forEach(h => {
     const u = urunNorm(h.urun) || '(ürün yok)'; say[u] = say[u] || { GIRIS:0, CIKIS:0, IADE:0 }; if(say[u][h.islem] !== undefined) say[u][h.islem]++;
   });
   const t = { GIRIS:0, CIKIS:0, IADE:0 };
@@ -2331,6 +2433,13 @@ function gunTablo(){
     (s.length ? s.map(([u, v]) => `<tr><td>${esc(u)}</td><td>${v.GIRIS || ''}</td><td>${v.CIKIS || ''}</td><td>${v.IADE || ''}</td></tr>`).join('') +
       `<tr class="toplam"><td>Toplam</td><td>${t.GIRIS}</td><td>${t.CIKIS}</td><td>${t.IADE}</td></tr>`
       : '<tr><td colspan="4" class="kucuk">Bu gün hareket yok.</td></tr>');
+  const cikislar = gunHareketleri.filter(h => h.islem === 'CIKIS');
+  const cEl = $('gunCikisTarih');
+  if(cEl){
+    cEl.innerHTML = cikislar.length
+      ? tarihDagilimiHtml(cikislar, `${isoToTR(gun)} Üretime Verilenler (Tarih Dağılımı)`, 'gunCikisOzet')
+      : '';
+  }
 }
 $('rGun').onchange = gunTablo;
 $('yenile').onclick = yukle;
@@ -2419,11 +2528,27 @@ $('indirSaha').onclick = () => {
     ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
   ]);
 };
-$('indirHepsi').onclick = () => excelYaz(`bidon-tum-kayit-${bugunISO()}.xlsx`, [
-  ['Bidonlar', DB.bidonlar.map(bidonSatir)],
-  ['Hareketler', DB.hareketler.filter(h => (!$('xBas').value || h.gun >= $('xBas').value) && (!$('xBit').value || h.gun <= $('xBit').value)).map(hareketSatir)],
-  ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
-]);
+$('indirHepsi').onclick = () => {
+  const har = DB.hareketler.filter(h => (!$('xBas').value || h.gun >= $('xBas').value) && (!$('xBit').value || h.gun <= $('xBit').value));
+  const cikisMap = {};
+  har.filter(h => h.islem === 'CIKIS').forEach(h => {
+    const u = urunNorm(h.urun) || '(ürün yok)', bt = bazTarihAl(h.tarih), k = `${h.gun}|${u}|${bt}`;
+    if(!cikisMap[k]) cikisMap[k] = { gun:h.gun, urun:u, tarih:bt, adet:0 };
+    cikisMap[k].adet++;
+  });
+  const cikisOzet = Object.values(cikisMap)
+    .sort((a, b) => b.gun.localeCompare(a.gun) || a.urun.localeCompare(b.urun, 'tr') || tarihSirala(a.tarih, b.tarih))
+    .map(r => {
+      const st = stokCoz(r.urun);
+      return { 'Çıkış Günü': r.gun.length === 10 ? isoToTR(r.gun) : r.gun, 'Stok Kodu': st.kod || '-', 'Stok Adı': st.ad || r.urun, 'Üretim Tarihi': r.tarih, 'Bidon Adedi': r.adet };
+    });
+  excelYaz(`bidon-tum-kayit-${bugunISO()}.xlsx`, [
+    ['Üretim Çıkış Tarih Özeti', cikisOzet],
+    ['Bidonlar', DB.bidonlar.map(bidonSatir)],
+    ['Hareketler', har.map(hareketSatir)],
+    ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
+  ]);
+};
 
 /* ---------- QR üret + yazdır ---------- */
 function qrSvg(metin){

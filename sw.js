@@ -1,4 +1,4 @@
-const CACHE = 'bidon-v6.12';
+const CACHE = 'bidon-v6.13';
 const DOSYALAR = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
