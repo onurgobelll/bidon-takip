@@ -418,7 +418,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.16 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.18 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -631,6 +631,10 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--cizgi)">
         <button class="ikincil" id="stokKodEsitleBtn" style="border-color:var(--bidon);color:var(--bidon)">🔄 Mevcut Bidonların Seri No (-001, -002) ve 104 Depo Stok Kodlarını Google Sheet'e İşle</button>
         <div class="kucuk" style="margin-top:4px">Aynı tarihli bidonları sırayla <b>13.10.2026-001, 13.10.2026-002…</b> şeklinde Seri No yapar ve ürün adlarını 104 Depo stok kodlarıyla eşitler.</div>
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--cizgi)">
+        <button class="ikincil" id="seriSifirlaBtn" style="border-color:var(--uyari);color:var(--uyari)">🔢 Tüm Geçmiş Seri Nolarını Ürün + Tarih Bazında 001'den Yeniden Sırala</button>
+        <div class="kucuk" style="margin-top:4px">Daha önce yanlış sıra numarası almış (örn. <b>08.09.2026-157</b>) sahadaki tüm bidonları her <b>Ürün + Tarih</b> grubu için kendi içinde <b>001, 002, 003…</b> diye baştan numaralar.</div>
       </div>
     </div>
     <div class="stock-layout">
@@ -1151,10 +1155,12 @@ function seriNoCoz(t){
   return { bazTarih, iso, sira, tam };
 }
 function trToISO(t){ const c = seriNoCoz(t); return c ? c.iso : ''; }
-function mevcutEnBuyukSeriSira(bazTarih, haricIdSet){
+function mevcutEnBuyukSeriSira(bazTarih, haricIdSet, urun){
   let maks = 0;
+  const uNorm = urunNorm(urun);
   DB.bidonlar.forEach(b => {
     if(haricIdSet && haricIdSet.has(String(b.id))) return;
+    if(uNorm && urunNorm(b.urun) !== uNorm) return;
     const c = seriNoCoz(b.tarih);
     if(c && c.bazTarih === bazTarih){
       if(c.sira && c.sira > maks) maks = c.sira;
@@ -1163,7 +1169,7 @@ function mevcutEnBuyukSeriSira(bazTarih, haricIdSet){
   return maks;
 }
 function seriNoOtomatikDoldur(kayitlar){
-  // Kayıtlarda sadece tarih (örn. 13.10.2026) varsa veya birden fazla bidona aynı tarih girildiyse sırayla -001, -002, -003 verir
+  // Her ürün + tarih ikilisi kendi içinde 001, 002, 003 diye ayrı sayar
   const guncellenenIdler = new Set(kayitlar.map(k => String(k.id)));
   const sayacHarita = {};
   return kayitlar.map((k, idx) => {
@@ -1171,16 +1177,16 @@ function seriNoOtomatikDoldur(kayitlar){
     if(!ham) return k;
     const c = seriNoCoz(ham);
     if(!c) return k;
-    // Eğer tekil kayıtta açıkça -005 gibi sıra yazılmışsa ve çoklu seri değilse (veya ilk kayıttan itibaren artacaksa)
     if(c.sira !== null && kayitlar.length === 1){
       return Object.assign({}, k, { tarih: c.tam });
     }
-    if(sayacHarita[c.bazTarih] === undefined){
-      // Eğer kullanıcı başlangıç olarak 13.10.2026-005 yazdıysa çoklu kayıtta 005, 006 diye devam etsin; sadece 13.10.2026 yazdıysa mevcut en büyük + 1'den başlasın
-      sayacHarita[c.bazTarih] = (c.sira !== null) ? (c.sira - 1) : mevcutEnBuyukSeriSira(c.bazTarih, guncellenenIdler);
+    const uNorm = urunNorm(k.urun);
+    const anahtar = `${uNorm}|${c.bazTarih}`;
+    if(sayacHarita[anahtar] === undefined){
+      sayacHarita[anahtar] = (c.sira !== null) ? (c.sira - 1) : mevcutEnBuyukSeriSira(c.bazTarih, guncellenenIdler, uNorm);
     }
-    sayacHarita[c.bazTarih]++;
-    const yeniSeriNo = `${c.bazTarih}-${String(sayacHarita[c.bazTarih]).padStart(3, '0')}`;
+    sayacHarita[anahtar]++;
+    const yeniSeriNo = `${c.bazTarih}-${String(sayacHarita[anahtar]).padStart(3, '0')}`;
     return Object.assign({}, k, { tarih: yeniSeriNo });
   });
 }
@@ -2863,11 +2869,12 @@ $('stokKodEsitleBtn').onclick = async () => {
   // Tüm bidonları (ID sırasına göre) tarayıp her baz tarih için -001, -002, -003 Seri No ve 104 Depo Stok Kodu oluştur
   const sirali = DB.bidonlar.slice().sort((a, b) => String(a.id).localeCompare(String(b.id), 'tr', { numeric:true }));
   const tarihSayac = {};
-  // Önce halihazırda -001 gibi sıra numarası olanları kaydet ki çakışma olmasın
+  // Her ürün + tarih ikilisi için kendi içinde en büyük sıra numarasını tut
   sirali.forEach(b => {
     const c = seriNoCoz(b.tarih);
     if(c && c.sira !== null){
-      tarihSayac[c.bazTarih] = Math.max(tarihSayac[c.bazTarih] || 0, c.sira);
+      const k = `${urunNorm(b.urun)}|${c.bazTarih}`;
+      tarihSayac[k] = Math.max(tarihSayac[k] || 0, c.sira);
     }
   });
   const guncellenecek = [];
@@ -2877,8 +2884,9 @@ $('stokKodEsitleBtn').onclick = async () => {
     let yeniTarih = b.tarih || '';
     const c = seriNoCoz(yeniTarih);
     if(c && c.sira === null){
-      tarihSayac[c.bazTarih] = (tarihSayac[c.bazTarih] || 0) + 1;
-      yeniTarih = `${c.bazTarih}-${String(tarihSayac[c.bazTarih]).padStart(3, '0')}`;
+      const k = `${yeniUrun}|${c.bazTarih}`;
+      tarihSayac[k] = (tarihSayac[k] || 0) + 1;
+      yeniTarih = `${c.bazTarih}-${String(tarihSayac[k]).padStart(3, '0')}`;
     } else if(c && c.sira !== null){
       yeniTarih = c.tam;
     }
@@ -2908,6 +2916,57 @@ $('stokKodEsitleBtn').onclick = async () => {
   }catch(err){
     mesaj("duzDurumMesaj", "Hata: " + err.message, "hata");
   }
+  $('stokKodEsitleBtn').disabled = false;
+};
+
+$('seriSifirlaBtn').onclick = async () => {
+  // Sahadaki tüm bidonları ID sırasına göre tarayıp her (Ürün + Tarih) grubu için 001'den baştan sırala
+  const sirali = DB.bidonlar
+    .filter(sahadaMi)
+    .slice()
+    .sort((a, b) => String(a.id).localeCompare(String(b.id), 'tr', { numeric:true }));
+  const grupSayac = {};
+  const guncellenecek = [];
+  sirali.forEach(b => {
+    const c = seriNoCoz(b.tarih);
+    if(!c) return;
+    const yeniUrun = urunNorm(b.urun);
+    const anahtar = `${yeniUrun}|${c.bazTarih}`;
+    grupSayac[anahtar] = (grupSayac[anahtar] || 0) + 1;
+    const yeniTarih = `${c.bazTarih}-${String(grupSayac[anahtar]).padStart(3, '0')}`;
+    if(yeniTarih !== (b.tarih || '') || yeniUrun !== (b.urun || '')){
+      guncellenecek.push({
+        id: b.id,
+        urun: yeniUrun,
+        tarih: yeniTarih,
+        kisi: b.kisi || '',
+        mense: b.mense || '',
+        bolge: b.bolge || '',
+        kaynak: 'seri-sifirlama'
+      });
+    }
+  });
+  if(!guncellenecek.length){
+    mesaj('duzDurumMesaj', "✓ Sahadaki tüm bidonların Seri Noları zaten her Ürün + Tarih için 001'den sıralı!", 'bilgi');
+    return;
+  }
+  if(!confirm(`Sahadaki ${guncellenecek.length} bidonun Seri No'su her Ürün + Tarih grubu için 001, 002, 003… şeklinde baştan sıralanıp Google Sheet'e işlensin mi?\n(Üretimdeki ve kullanılmış bidonlara dokunulmaz.)`)) return;
+  $('seriSifirlaBtn').disabled = true;
+  $('stokKodEsitleBtn').disabled = true;
+  try{
+    const PARCA = 150;
+    for(let i = 0; i < guncellenecek.length; i += PARCA){
+      const dilim = guncellenecek.slice(i, i + PARCA);
+      const biten = Math.min(i + dilim.length, guncellenecek.length);
+      mesaj('duzDurumMesaj', `Seri numaraları yeniden sıralanıyor… (${biten} / ${guncellenecek.length})`);
+      await islemYap('GIRIS', dilim, '', yeniId());
+    }
+    mesaj('duzDurumMesaj', `✓ ${guncellenecek.length} bidonun Seri No'su Ürün + Tarih bazında 001'den yeniden sıralandı!`, 'bilgi');
+    stok();
+  }catch(err){
+    mesaj('duzDurumMesaj', 'Hata: ' + err.message, 'hata');
+  }
+  $('seriSifirlaBtn').disabled = false;
   $('stokKodEsitleBtn').disabled = false;
 };
 </script>
