@@ -413,12 +413,75 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 
 .ocr-durum{font-size:12px;margin:2px 0 4px;min-height:0}
 .ocr-durum.hazir{color:#177A4D;font-weight:700}.ocr-durum.yukleniyor{color:#B86F0E;font-weight:700}.ocr-durum.hata{color:#C0352E;font-weight:700}
+
+.bakim-kart{padding:0;margin-bottom:14px;border:1px solid var(--cizgi);border-radius:16px;background:var(--kart);box-shadow:0 4px 18px #193c2708;overflow:hidden}
+.bakim-sum{list-style:none;cursor:pointer;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;user-select:none}
+.bakim-sum::-webkit-details-marker{display:none}
+.bakim-sum:hover{background:var(--zemin)}
+.bakim-sum-sol{display:flex;align-items:center;gap:10px;min-width:0}
+.bakim-rozet{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--tuz-acik);color:var(--tuz);font-size:16px;flex:none}
+.bakim-baslik{font-size:14px;font-weight:700;color:var(--yazi);line-height:1.25}
+.bakim-alt{font-size:11px;color:var(--soluk);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bakim-sag{display:flex;align-items:center;gap:8px;flex:none}
+.bakim-etiket{font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--zemin);color:var(--soluk);border:1px solid var(--cizgi)}
+.bakim-ok{font-size:18px;font-weight:700;color:var(--soluk);line-height:1;transition:transform .16s ease}
+.bakim-kart[open] .bakim-ok{transform:rotate(90deg);color:var(--tuz)}
+.bakim-ic{padding:14px 16px 16px;border-top:1px solid var(--cizgi)}
+.bakim-satir{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+@media(max-width:520px){.bakim-satir{grid-template-columns:1fr}.bakim-alt{white-space:normal}}
+.bakim-bolum{margin-top:14px;padding-top:12px;border-top:1px dashed var(--cizgi)}
+.bakim-aksiyon{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--zemin);border:1px solid var(--cizgi)}
+.bakim-aksiyon+.bakim-aksiyon{margin-top:10px}
+.bakim-aksiyon button{min-height:44px;font-size:13px}
+.bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
+.bakim-not b{color:var(--yazi)}
+
+/* ---- v6.24 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+.metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
+.metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
+.metric:active{transform:scale(.98)}
+.metric-sub{font-size:10px;color:var(--soluk);margin-top:4px;display:flex;align-items:center;justify-content:space-between}
+.metric-sub span{font-weight:700;color:var(--tuz);opacity:.85}
+.metric.production .metric-sub span{color:var(--bidon)}
+
+.bolge-bar{background:var(--zemin);border:1px solid var(--cizgi);border-radius:13px;padding:10px 12px;margin-bottom:12px}
+.bolge-bar-ust{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.bolge-bar-ust label{margin:0;font-size:12px;font-weight:700;color:var(--tuz)}
+.bolge-chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bolge-chip{width:auto!important;min-height:32px!important;padding:0 11px!important;font-size:12px!important;font-weight:700!important;border-radius:999px!important;background:var(--kart)!important;color:var(--yazi)!important;border:1px solid var(--cizgi)!important}
+.bolge-chip.secili{background:var(--tuz)!important;color:#fff!important;border-color:var(--tuz)!important}
+
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tool-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;min-height:68px!important;padding:10px 12px!important;border-radius:13px!important;background:var(--zemin)!important;color:var(--yazi)!important;border:1px solid var(--cizgi)!important;box-shadow:none!important}
+.tool-tile:hover{border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi))!important;background:color-mix(in srgb,var(--tuz-acik) 45%,var(--kart))!important}
+.tool-tile .tt-ust{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;line-height:1.2}
+.tool-tile .tt-alt{font-size:11px;font-weight:500;color:var(--soluk);margin-top:3px;line-height:1.25}
+.tool-tile.span2{grid-column:1 / -1;min-height:54px!important;flex-direction:row;align-items:center}
+.tool-tile.span2 .tt-alt{margin-top:0}
+@media(max-width:400px){.tool-grid{grid-template-columns:1fr}.tool-tile.span2{flex-direction:column;align-items:flex-start}}
+
+.cam-guide{position:absolute;inset:14% 10%;border:2px dashed rgba(255,255,255,.55);border-radius:14px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,.22)}
+.cam-guide-lbl{position:absolute;top:-22px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);color:#fff;font-size:10px;font-weight:700;letter-spacing:.4px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+
+.mod-banner{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:11px;background:var(--zemin);border:1px solid var(--cizgi);font-size:12.5px;line-height:1.4;color:var(--yazi)}
+.mod-banner-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--tuz)}
+.mod-banner.cikis .mod-banner-dot{background:var(--bidon)}
+.mod-banner.iade .mod-banner-dot{background:var(--uyari)}
+.mod-banner.tasi .mod-banner-dot{background:#7E57C2}
+
+/* Araçlar ve ikincil aksiyonlar için yumuşak katlanabilir çekmece */
+.ek-araclar{margin-top:10px;border:1px solid var(--cizgi);border-radius:12px;background:var(--zemin);overflow:hidden}
+.ek-araclar summary{list-style:none;cursor:pointer;padding:10px 12px;font-size:12.5px;font-weight:700;color:var(--soluk);display:flex;align-items:center;justify-content:space-between}
+.ek-araclar summary::-webkit-details-marker{display:none}
+.ek-araclar summary::after{content:"＋";font-size:16px;color:var(--tuz)}
+.ek-araclar[open] summary::after{content:"−"}
+.ek-araclar-ic{padding:0 12px 12px}
 </style>
 </head>
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.20 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.24 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -453,32 +516,54 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 
   <!-- GİRİŞ (foto) -->
   <section id="sGiris">
-    <div class="dashboard-head"><div><div class="eyebrow">SAHA OPERASYONLARI</div><div class="dashboard-title">Operasyon özeti</div><div class="dashboard-date" id="dashboardDate">Güncel durum</div></div><span class="live-dot">GENEL BAKIŞ</span></div>
+    <div class="dashboard-head"><div><div class="eyebrow">SAHA OPERASYONLARI</div><div class="dashboard-title">Operasyon özeti</div><div class="dashboard-date" id="dashboardDate">Güncel durum</div></div><span class="live-dot">CANLI STOK</span></div>
     <div class="metric-grid" aria-label="Güncel özet">
-      <div class="metric"><div class="metric-label"><span class="metric-mark"></span>Tesiste toplam</div><div class="metric-value" id="statTotal">–</div></div>
-      <div class="metric"><div class="metric-label"><span class="metric-mark"></span>Sahada</div><div class="metric-value" id="statField">–</div></div>
-      <div class="metric production"><div class="metric-label"><span class="metric-mark"></span>Üretimde</div><div class="metric-value" id="statProduction">–</div></div>
-      <div class="metric"><div class="metric-label"><span class="metric-mark"></span>Bugünkü hareket</div><div class="metric-value" id="statToday">–</div></div>
+      <div class="metric" role="button" tabindex="0" data-dash-go="toplam"><div class="metric-label">Tesiste toplam</div><div class="metric-value" id="statTotal">–</div><div class="metric-sub">aktif stok <span>Detay ›</span></div></div>
+      <div class="metric" role="button" tabindex="0" data-dash-go="saha"><div class="metric-label">Sahada</div><div class="metric-value" id="statField">–</div><div class="metric-sub">depoda hazır <span>Detay ›</span></div></div>
+      <div class="metric production" role="button" tabindex="0" data-dash-go="uretim"><div class="metric-label">Üretimde</div><div class="metric-value" id="statProduction">–</div><div class="metric-sub">bugün verilen <span>Detay ›</span></div></div>
+      <div class="metric" role="button" tabindex="0" data-dash-go="gun"><div class="metric-label">Bugünkü hareket</div><div class="metric-value" id="statToday">–</div><div class="metric-sub">giriş / çıkış <span>Tablo ›</span></div></div>
     </div>
-    <div class="section-label">HIZLI İŞLEM</div>
+    <div class="section-label">HIZLI İŞLEM & SAHA ARAÇLARI</div>
     <div class="kart entry-card">
-      <div class="sira" style="margin-bottom:12px; grid-template-columns: 1fr;">
-        <div>
-          <label for="hizliBolge" style="margin-top:0; margin-bottom:4px; font-size:12px; color:var(--tuz)">📍 Çalışılan Bölge (İsteğe Bağlı)</label>
-          <input id="hizliBolge" list="bolgeListe" placeholder="Örn. M1" autocapitalize="characters" style="min-height:44px; border-color:var(--tuz-acik); background:var(--tuz-acik)">
+      <div class="bolge-bar">
+        <div class="bolge-bar-ust">
+          <label for="hizliBolge">📍 Aktif Çalışma Bölgesi</label>
+          <span class="kucuk" style="font-size:11px">Okutmalara otomatik yazılır</span>
         </div>
+        <input id="hizliBolge" list="bolgeListe" placeholder="Bölge yazın veya aşağıdan seçin (örn. M1)" autocapitalize="characters" style="min-height:44px">
+        <div class="bolge-chip-row" id="bolgeChipRow"></div>
       </div>
       <input type="file" id="foto" accept="image/*" capture="environment" class="gizle">
       <input type="file" id="fotoQR" accept="image/*" capture="environment" class="gizle">
-      <button id="otoGiris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></svg>Otomatik tara (foto çekmeden)</button>
-      <div class="oto-not">Kamera açık kalır. Bidonu QR ve etiketiyle birlikte göster: QR anında eklenir, etiketi kendisi okur. Her bidon için fotoğraf çekmen gerekmez.</div>
-      <button class="ikincil" id="cek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>Tek bidon: fotoğraf çek</button>
-      <div class="quick-actions"><button class="ikincil" id="elle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z"/></svg>Elle giriş</button><button class="ikincil" id="galeri"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg>Galeriden seç</button></div>
-      <button class="ikincil" id="qrSorguAcBtn" style="margin-top:8px;border-color:var(--bidon);color:var(--bidon)">🔍 QR Sorgula (İşlem Yapmadan Bilgi Gör)</button>
-      <button class="ikincil" id="bolgeSayimAcBtn" style="margin-top:8px;border-color:var(--uyari);color:var(--uyari)">📊 Bölge Bazlı Hızlı Sayım (OCR'sız QR)</button>
-      <button class="ikincil" id="anaDuzeltBtn" style="margin-top:8px;border-color:var(--tuz);color:var(--tuz)">🛠️ Hatalı / Eksik Kayıtlı Bidonu veya Seriyi Düzelt</button>
+      <button id="otoGiris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></svg>Otomatik Tara (Canlı Kamera Giriş)</button>
+      <div class="oto-not">Kamera açık kalır; QR ve etiketi birlikte gösterin, sistem arka planda otomatik okur.</div>
+
+      <div class="tool-grid">
+        <button type="button" class="tool-tile" id="qrSorguAcBtn">
+          <span class="tt-ust" style="color:var(--bidon)">🔍 QR Sorgula</span>
+          <span class="tt-alt">Kayıt yapmadan bidon bilgisini gör</span>
+        </button>
+        <button type="button" class="tool-tile" id="bolgeSayimAcBtn">
+          <span class="tt-ust" style="color:var(--uyari)">📊 Bölge Sayımı</span>
+          <span class="tt-alt">OCR'sız hızlı QR sayımı & eksik listesi</span>
+        </button>
+        <button type="button" class="tool-tile span2" id="anaDuzeltBtn">
+          <div>
+            <div class="tt-ust" style="color:var(--tuz)">🛠️ Kayıt Düzeltme & Seri Sıralama</div>
+            <div class="tt-alt">Hatalı tekil/seri bidon güncelle veya 001'den sırala</div>
+          </div>
+          <span style="font-size:16px;font-weight:800;color:var(--tuz)">›</span>
+        </button>
+      </div>
+
+      <details class="ek-araclar">
+        <summary>Tekil Fotoğraf, Elle Giriş ve Galeri Seçenekleri</summary>
+        <div class="ek-araclar-ic">
+          <button class="ikincil" id="cek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>Tek bidon: fotoğraf çek</button>
+          <div class="quick-actions"><button class="ikincil" id="elle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4 15.6 5 4.8 15.8 4 20Z"/></svg>Elle giriş</button><button class="ikincil" id="galeri"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg>Galeriden seç</button></div>
+        </div>
+      </details>
       <input type="file" id="fotoGaleri" accept="image/*" class="gizle">
-      <div class="home-tip"><b>Otomatik tara</b>, Toplu → Giriş'in kısayoludur. Çıkış, iade ve yerleştirme için <b>Toplu</b> ekranını kullan.</div>
       <div id="durum"></div>
     </div>
 
@@ -563,17 +648,18 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
   <section id="sToplu" class="gizle">
     <div class="kart" id="modKart">
       <div class="sira4m">
-        <button id="mGiris" class="ikincil">Giriş</button>
-        <button id="mCikis" class="mavi">Çıkış</button>
-        <button id="mIade" class="ikincil">İade</button>
-        <button id="mTasi" class="ikincil">Yerleştir</button>
+        <button id="mGiris" class="ikincil">📥 Giriş</button>
+        <button id="mCikis" class="mavi">🏭 Çıkış</button>
+        <button id="mIade" class="ikincil">↩️ İade</button>
+        <button id="mTasi" class="ikincil">📍 Yerleştir</button>
       </div>
-      <div class="kucuk" id="mYardim" style="margin-top:8px"></div>
+      <div class="mod-banner" id="modBanner"><span class="mod-banner-dot"></span><span id="mYardim"></span></div>
     </div>
 
     <div class="kart cam-card">
       <div class="cam-wrap gizle" id="camWrap">
         <video id="video" playsinline muted></video>
+        <div class="cam-guide" aria-hidden="true"><span class="cam-guide-lbl">QR + Etiketi çerçeveye ortalayın</span></div>
         <div class="cam-chips" id="camChips" aria-live="polite"></div>
         <div class="cam-toast gizle" id="camToast" role="status" aria-live="assertive"></div>
       </div>
@@ -583,16 +669,20 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
         <button id="kamKapat" class="ikincil">Durdur</button>
       </div>
       <div id="kamAraclar" class="sira gizle" style="margin-top:10px">
-        <button class="ikincil" id="fener">Fener</button>
+        <button class="ikincil" id="fener">🔦 Fener</button>
         <input id="zoom" type="range" class="gizle" aria-label="Yakınlaştır">
       </div>
-      <input type="file" id="fotoToplu" accept="image/*" capture="environment" class="gizle">
-      <div style="height:10px"></div>
-      <button class="ikincil" id="fotoEkle">Fotoğrafla ekle (kamera açılmazsa)</button>
       <div class="sira" style="margin-top:10px;grid-template-columns:1fr auto">
-        <input id="elleId" placeholder="ID'yi elle yaz" autocapitalize="characters" autocomplete="off">
+        <input id="elleId" placeholder="ID'yi elle yaz (örn. 00551)" autocapitalize="characters" autocomplete="off">
         <button id="elleEkle" style="width:90px">Ekle</button>
       </div>
+      <input type="file" id="fotoToplu" accept="image/*" capture="environment" class="gizle">
+      <details class="ek-araclar" style="margin-top:10px">
+        <summary>Alternatif: Fotoğraf çekerek QR ekle</summary>
+        <div class="ek-araclar-ic">
+          <button class="ikincil" id="fotoEkle">📷 Fotoğrafla ekle (canlı kamera açılmazsa)</button>
+        </div>
+      </details>
       <div id="tDurum"></div>
     </div>
 
@@ -644,54 +734,65 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
     </div>
     <div class="stock-used" role="button" tabindex="0" data-ozet="kullanilan" id="kullanilanSatir">Kullanılan (stoktan düşen): <b>0</b> bidon ›</div>
     <div class="kart stock-detail gizle" id="ozetDetay" aria-live="polite"></div>
-    <div class="kart stock-panel" id="duzeltmeKarti" style="border:2px solid var(--tuz);margin-bottom:14px">
-      <div class="stock-panel-head">
-        <div>
-          <div class="stock-panel-title">🛠️ Hatalı / Eksik Bidon veya Seri Bilgisi Güncelle</div>
-          <div class="stock-panel-note">Etiketi yanlış okunmuş veya hatalı kaydedilmiş tek bidonu ya da seri aralığını (örn. BD-00001 - BD-00020) burada düzeltin.</div>
-        </div>
-      </div>
-      <div class="sira" style="grid-template-columns:1fr auto;gap:8px;align-items:end">
-        <div>
-          <label for="duzId" style="margin-top:0">Bidon ID (Tekil: 26-0000013 veya Seri: BD-00001..BD-00010)</label>
-          <input id="duzId" placeholder="Örn: 26-0000013 veya 00013" autocapitalize="characters" autocomplete="off">
-        </div>
-        <button class="ikincil" id="duzGetirBtn" style="width:110px;min-height:48px">Bilgiyi Getir</button>
-      </div>
-      <div id="duzForm" class="gizle" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--cizgi)">
-        <div class="kucuk" id="duzBilgiNot" style="margin-bottom:8px;font-weight:700;color:var(--tuz)"></div>
-        <div class="sira">
-          <div><label for="duzUrun" style="margin-top:0">Ürün</label><input id="duzUrun" list="urunListe" autocapitalize="characters" autocomplete="off"></div>
-          <div><label for="duzTarih" style="margin-top:0">Seri No (GG.AA.YYYY-001)</label><input id="duzTarih" placeholder="13.10.2026 veya 13.10.2026-001" autocomplete="off"></div>
-        </div>
-        <div class="sira">
-          <div><label for="duzKisi">Kişi</label><input id="duzKisi" autocapitalize="characters" autocomplete="off"></div>
-          <div><label for="duzMense">Menşe</label><input id="duzMense" autocapitalize="characters" autocomplete="off" placeholder="örn. ÇANAKKALE"></div>
-        </div>
-        <div class="sira">
-          <div><label for="duzBolge">Bölge</label><input id="duzBolge" list="bolgeListe" autocapitalize="characters" autocomplete="off" placeholder="örn. M1"></div>
-          <div><label for="duzDurum">Durum</label>
-            <select id="duzDurum">
-              <option value="SAHADA">Sahada (Aktif Stok)</option>
-              <option value="URETIMDE">Üretimde</option>
-            </select>
+    <details class="bakim-kart" id="duzeltmeKarti">
+      <summary class="bakim-sum">
+        <div class="bakim-sum-sol">
+          <span class="bakim-rozet" aria-hidden="true">🛠️</span>
+          <div style="min-width:0">
+            <div class="bakim-baslik">Kayıt Düzeltme ve Seri Sıralama</div>
+            <div class="bakim-alt">Tek/seri bidon güncelleme, 104 depo kod eşitleme ve 001 seri sıralama</div>
           </div>
         </div>
-        <div class="sira" style="margin-top:12px">
-          <button class="ikincil" id="duzIptalBtn">Kapat</button>
-          <button id="duzKaydetBtn">Değişikliği Kaydet</button>
+        <div class="bakim-sag">
+          <span class="bakim-etiket">Araçlar</span>
+          <span class="bakim-ok" aria-hidden="true">›</span>
+        </div>
+      </summary>
+      <div class="bakim-ic">
+        <div class="bakim-satir">
+          <div>
+            <label for="duzId" style="margin-top:0">Bidon ID veya Seri Aralığı (örn. BD-00001..BD-00010)</label>
+            <input id="duzId" placeholder="Örn: 26-0000013 veya BD-00001..BD-00010" autocapitalize="characters" autocomplete="off">
+          </div>
+          <button class="ikincil" id="duzGetirBtn" style="width:124px;min-height:48px">Bilgiyi Getir</button>
+        </div>
+        <div id="duzForm" class="gizle" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--cizgi)">
+          <div class="bakim-not" id="duzBilgiNot" style="margin-bottom:8px;font-weight:700;color:var(--tuz)"></div>
+          <div class="sira">
+            <div><label for="duzUrun" style="margin-top:0">Ürün</label><input id="duzUrun" list="urunListe" autocapitalize="characters" autocomplete="off"></div>
+            <div><label for="duzTarih" style="margin-top:0">Seri No (GG.AA.YYYY-001)</label><input id="duzTarih" placeholder="13.10.2026 veya 13.10.2026-001" autocomplete="off"></div>
+          </div>
+          <div class="sira">
+            <div><label for="duzKisi">Kişi</label><input id="duzKisi" autocapitalize="characters" autocomplete="off"></div>
+            <div><label for="duzMense">Menşe</label><input id="duzMense" autocapitalize="characters" autocomplete="off" placeholder="örn. ÇANAKKALE"></div>
+          </div>
+          <div class="sira">
+            <div><label for="duzBolge">Bölge</label><input id="duzBolge" list="bolgeListe" autocapitalize="characters" autocomplete="off" placeholder="örn. M1"></div>
+            <div><label for="duzDurum">Durum</label>
+              <select id="duzDurum">
+                <option value="SAHADA">Sahada (Aktif Stok)</option>
+                <option value="URETIMDE">Üretimde</option>
+              </select>
+            </div>
+          </div>
+          <div class="sira" style="margin-top:12px">
+            <button class="ikincil" id="duzIptalBtn">Kapat</button>
+            <button id="duzKaydetBtn">Değişikliği Kaydet</button>
+          </div>
+        </div>
+        <div id="duzDurumMesaj"></div>
+        <div class="bakim-bolum">
+          <div class="bakim-aksiyon">
+            <button type="button" class="ikincil" id="stokKodEsitleBtn" style="border-color:color-mix(in srgb,var(--bidon) 45%,var(--cizgi));color:var(--bidon)">🔄 Seri No (-001, -002) ve 104 Depo Stok Kodlarını Eşitle</button>
+            <div class="bakim-not">Sıra nosu olmayan kayıtları <b>13.10.2026-001, 002…</b> şeklinde numaralar ve ürün adlarını 104 Depo kodlarıyla eşitler.</div>
+          </div>
+          <div class="bakim-aksiyon">
+            <button type="button" class="ikincil" id="seriSifirlaBtn" style="border-color:color-mix(in srgb,var(--uyari) 45%,var(--cizgi));color:var(--uyari)">🔢 Geçmiş Seri Nolarını Ürün + Tarih Bazında 001'den Sırala</button>
+            <div class="bakim-not">Sahadaki bidonların seri son eklerini her <b>Ürün + Tarih</b> grubu için kendi içinde <b>001, 002, 003…</b> diye baştan sıralar.</div>
+          </div>
         </div>
       </div>
-      <div id="duzDurumMesaj"></div>
-      <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--cizgi)">
-        <button class="ikincil" id="stokKodEsitleBtn" style="border-color:var(--bidon);color:var(--bidon)">🔄 Mevcut Bidonların Seri No (-001, -002) ve 104 Depo Stok Kodlarını Google Sheet'e İşle</button>
-        <div class="kucuk" style="margin-top:4px">Aynı tarihli bidonları sırayla <b>13.10.2026-001, 13.10.2026-002…</b> şeklinde Seri No yapar ve ürün adlarını 104 Depo stok kodlarıyla eşitler.</div>
-      </div>
-      <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--cizgi)">
-        <button class="ikincil" id="seriSifirlaBtn" style="border-color:var(--uyari);color:var(--uyari)">🔢 Tüm Geçmiş Seri Nolarını Ürün + Tarih Bazında 001'den Yeniden Sırala</button>
-        <div class="kucuk" style="margin-top:4px">Daha önce yanlış sıra numarası almış (örn. <b>08.09.2026-157</b>) sahadaki tüm bidonları her <b>Ürün + Tarih</b> grubu için kendi içinde <b>001, 002, 003…</b> diye baştan numaralar.</div>
-      </div>
-    </div>
+    </details>
     <div class="stock-layout">
       <div class="stock-col">
       <div class="kart stock-panel stk-urun">
@@ -1552,7 +1653,14 @@ async function yukle(){
 }
 function yenileUI(){
   $('urunListe').innerHTML = urunListesi().map(u => `<option>${esc(u)}</option>`).join('');
-  $('bolgeListe').innerHTML = bolgeListesi().map(u => `<option>${esc(u)}</option>`).join('');
+  const bolgeler = bolgeListesi();
+  $('bolgeListe').innerHTML = bolgeler.map(u => `<option>${esc(u)}</option>`).join('');
+  if($('bolgeChipRow')){
+    const aktifB = ($('hizliBolge') ? $('hizliBolge').value : (localStorage.getItem('bt_sonbolge') || '')).trim().toUpperCase();
+    $('bolgeChipRow').innerHTML = bolgeler.slice(0, 8).map(b =>
+      `<button type="button" class="bolge-chip${b.toUpperCase() === aktifB ? ' secili' : ''}" data-bchip="${esc(b)}">${esc(b)}</button>`
+    ).join('') + (aktifB ? `<button type="button" class="bolge-chip" data-bchip="" style="color:var(--soluk)!important">Temizle ✕</button>` : '');
+  }
   DB.bidonlar.forEach(b => { if(etkinDurum(b) === 'KULLANILDI') b.durum = 'KULLANILDI'; });
   const saha = DB.bidonlar.filter(sahadaMi).length;
   const uretim = DB.bidonlar.filter(uretimdeMi).length;
@@ -1831,6 +1939,7 @@ function modSec(m){
   tmod = m; liste = []; etiketKuyrugu.length = 0;
   ['GIRIS','CIKIS','IADE','TASI'].forEach(k => { $('m' + k[0] + k.slice(1).toLowerCase()).className = k === m ? 'mavi' : 'ikincil'; });
   $('mYardim').textContent = MOD_YARDIM[m];
+  if($('modBanner')) $('modBanner').className = 'mod-banner ' + m.toLowerCase();
   $('ortak').classList.toggle('gizle', m !== 'GIRIS');
   $('notAlan').classList.toggle('gizle', m === 'GIRIS' || m === 'TASI');
   $('bolgeAlan').classList.toggle('gizle', m === 'CIKIS');
@@ -2180,13 +2289,44 @@ $('cBolge').oninput = () => {
   if($('hizliBolge')) $('hizliBolge').value = $('cBolge').value.trim();
   liste = liste.map(o => ({ ...o, ...degerlendir(o.id) })); listeCiz(); 
 };
+function aktifBolgeAyarla(val){
+  const v = (val || '').trim().toUpperCase();
+  localStorage.setItem('bt_sonbolge', v);
+  if($('hizliBolge')) $('hizliBolge').value = v;
+  if($('cBolge')) $('cBolge').value = v;
+  if($('bolgeChipRow')){
+    $('bolgeChipRow').querySelectorAll('[data-bchip]').forEach(btn => {
+      btn.classList.toggle('secili', btn.dataset.bchip && btn.dataset.bchip.toUpperCase() === v);
+    });
+  }
+}
 if($('hizliBolge')){
   $('hizliBolge').value = localStorage.getItem('bt_sonbolge') || '';
-  $('hizliBolge').oninput = () => {
-    localStorage.setItem('bt_sonbolge', $('hizliBolge').value.trim());
-    $('cBolge').value = $('hizliBolge').value.trim();
+  $('hizliBolge').oninput = () => aktifBolgeAyarla($('hizliBolge').value);
+}
+if($('bolgeChipRow')){
+  $('bolgeChipRow').onclick = e => {
+    const b = e.target.closest('[data-bchip]');
+    if(!b) return;
+    aktifBolgeAyarla(b.dataset.bchip);
+    yenileUI();
   };
 }
+document.querySelectorAll('[data-dash-go]').forEach(card => {
+  const git = () => {
+    const hedef = card.dataset.dashGo;
+    sekme('Stok');
+    if(hedef === 'gun'){
+      setTimeout(() => { if($('rGun')) $('rGun').scrollIntoView({ behavior:'smooth', block:'center' }); }, 120);
+    } else {
+      acikOzet = hedef;
+      ozetDetayCiz();
+      setTimeout(() => { if($('ozetDetay')) $('ozetDetay').scrollIntoView({ behavior:'smooth', block:'nearest' }); }, 120);
+    }
+  };
+  card.onclick = git;
+  card.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); git(); } };
+});
 $('elleEkle').onclick = () => {
   const v = $('elleId').value.trim(); if(!v) return;
   const l = araBul(v); const id = (l.length === 1) ? String(l[0].id) : v;   // 00042 yazınca BD-00042
@@ -2432,7 +2572,15 @@ function ozetDetayCiz(){
     const gun = grupla(l, b => String(b.son || '').slice(0, 10)).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14);
     ic = `<p class="od-cumle">Şimdiye kadar <b>${tr(toplam)}</b> bidon kullanıldı ve stoktan düştü.</p><p class="od-not">Üretime verilip aynı gün iade edilmeyen bidonlar ertesi gün otomatik "kullanıldı" olur. Aynı bidon yeniden dolunca Giriş yapılır, stoğa geri girer.</p>
       <div class="od-alt">GÜNE GÖRE (son 14 gün)</div><table class="od-tablo"><tr><th>Gün</th><th>Kullanılan</th></tr>${gun.map(([g, n]) => `<tr><td>${esc(g.length === 10 ? isoToTR(g) : g)}</td><td><b>${tr(n)}</b></td></tr>`).join('') || '<tr><td colspan="2" class="kucuk">Henüz kullanılan yok.</td></tr>'}</table>
-      <div class="od-alt">ÜRÜNE GÖRE</div>${barlar(grupla(l, b => b.urun))}`;
+      <div class="od-alt">ÜRÜNE GÖRE</div>${barlar(grupla(l, b => b.urun))}
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--cizgi)">
+        <div class="od-alt" style="margin-top:0">EXCEL TARİH ARALIĞI (İSTEĞE BAĞLI)</div>
+        <div class="sira">
+          <div><label for="kullBas" style="margin-top:4px">Başlangıç</label><input id="kullBas" type="date"></div>
+          <div><label for="kullBit" style="margin-top:4px">Bitiş</label><input id="kullBit" type="date"></div>
+        </div>
+        <div class="kucuk" style="margin-top:4px">Boş bırakırsan tüm kullanılan bidonlar iner; tarih seçersen sadece o aralıktaki kullanım iner.</div>
+      </div>`;
   }
   el.classList.remove('gizle');
   el.innerHTML = `<div class="od-bas"><div class="od-baslik">${esc(OZET_BASLIK[k])}</div><button class="ikincil od-kapat" data-ozet-kapat="1">Kapat ✕</button></div>${ic}${toplam ? `<button class="ikincil region-xls" data-ozet-xls="${k}">Bu listeyi indir (Excel)</button>` : ''}`;
@@ -2446,10 +2594,60 @@ document.addEventListener('click', e => {
       const st = stokCoz(u.urun);
       u.tarihler.forEach(([t, n]) => ozetSatirlar.push({ 'Stok Kodu': st.kod || '-', 'Stok Adı': st.ad || u.urun, 'Üretim Tarihi': t, 'Bidon Adedi': n }));
     });
-    excelYaz(`${k}-${bugunISO()}.xlsx`, [
-      ['Tarih Özeti', ozetSatirlar],
-      [OZET_BASLIK[k].slice(0, 31), l.map(bidonSatir)]
-    ]);
+    const sayfalar = [];
+    if(k === 'kullanilan'){
+      const bas = $('kullBas') ? $('kullBas').value : '';
+      const bit = $('kullBit') ? $('kullBit').value : '';
+      const filtreli = l.filter(b => {
+        const g = String(b.son || '').slice(0, 10);
+        if(bas && (!g || g < bas)) return false;
+        if(bit && (!g || g > bit)) return false;
+        return true;
+      });
+      if(!filtreli.length){
+        alert('Seçilen tarih aralığında kullanılan bidon bulunamadı.');
+        return;
+      }
+      const filtreliDagilim = tarihDagilimiHesapla(filtreli), filtreliTarihOzet = [];
+      filtreliDagilim.urunler.forEach(u => {
+        const st = stokCoz(u.urun);
+        u.tarihler.forEach(([t, n]) => filtreliTarihOzet.push({ 'Stok Kodu': st.kod || '-', 'Stok Adı': st.ad || u.urun, 'Üretim Tarihi': t, 'Bidon Adedi': n }));
+      });
+      const gunHarita = {};
+      filtreli.forEach(b => {
+        const gunIso = String(b.son || '').slice(0, 10) || '(tarih yok)';
+        const u = urunNorm(b.urun) || '(ürün yok)';
+        const bt = bazTarihAl(b.tarih);
+        const anahtar = `${gunIso}|${u}|${bt}`;
+        if(!gunHarita[anahtar]) gunHarita[anahtar] = { gunIso, urun:u, tarih:bt, adet:0 };
+        gunHarita[anahtar].adet++;
+      });
+      const gunOzetSatirlar = Object.values(gunHarita)
+        .sort((a, b) => b.gunIso.localeCompare(a.gunIso) || a.urun.localeCompare(b.urun, 'tr') || tarihSirala(a.tarih, b.tarih))
+        .map(r => {
+          const st = stokCoz(r.urun);
+          return {
+            'Kullanım Günü': r.gunIso.length === 10 ? isoToTR(r.gunIso) : r.gunIso,
+            'Stok Kodu': st.kod || '-',
+            'Stok Adı': st.ad || r.urun,
+            'Üretim Tarihi': r.tarih,
+            'Bidon Adedi': r.adet
+          };
+        });
+      sayfalar.push(['Günlük Kullanım Özeti', gunOzetSatirlar]);
+      sayfalar.push(['Tarih Özeti', filtreliTarihOzet]);
+      sayfalar.push([OZET_BASLIK[k].slice(0, 31), filtreli.slice().sort((a, b) => String(b.son || '').localeCompare(String(a.son || ''))).map(b => {
+        const gunIso = String(b.son || '').slice(0, 10);
+        return Object.assign({ 'Kullanım Günü': gunIso.length === 10 ? isoToTR(gunIso) : '' }, bidonSatir(b));
+      })]);
+      const dosyaAd = (bas || bit) ? `kullanilan-${bas || 'baslangic'}_${bit || bugunISO()}.xlsx` : `kullanilan-${bugunISO()}.xlsx`;
+      excelYaz(dosyaAd, sayfalar);
+      return;
+    } else {
+      sayfalar.push(['Tarih Özeti', ozetSatirlar]);
+      sayfalar.push([OZET_BASLIK[k].slice(0, 31), l.map(bidonSatir)]);
+    }
+    excelYaz(`${k}-${bugunISO()}.xlsx`, sayfalar);
     return;
   }
   if(e.target.closest('[data-ozet-kapat]')){ acikOzet = null; ozetDetayCiz(); return; }
@@ -2829,6 +3027,7 @@ function seriCoz(girdi){
 
 function bidonDuzeltAc(id){
   sekme('Stok');
+  if($('duzeltmeKarti')) $('duzeltmeKarti').open = true;
   $('duzId').value = id;
   duzBilgiGetir();
   $('duzeltmeKarti').scrollIntoView({ behavior:'smooth', block:'center' });
@@ -2869,6 +3068,7 @@ function duzBilgiGetir(){
 
 $('anaDuzeltBtn').onclick = () => {
   sekme('Stok');
+  if($('duzeltmeKarti')) $('duzeltmeKarti').open = true;
   setTimeout(() => { $('duzeltmeKarti').scrollIntoView({ behavior:'smooth', block:'start' }); $('duzId').focus(); }, 100);
 };
 $('duzGetirBtn').onclick = duzBilgiGetir;
