@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.33 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.34 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1066,7 +1066,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       const s = satirlar[i].replace(/[OoDQ]/g,'0').replace(/[Il|!\]]/g,'1');
       // Gün ve ay mutlaka 2 haneli olmalı (örn. 13.09.2026); baştaki '1' silinip '3.09.2026' okunursa '03.09.2026' uydurma!
       const m = /(?:^|\D)(\d{2})\D{1,3}(\d{2})\D{1,3}(\d{4})(?!\d)/.exec(s) || /(\d{2})(\d{2})(\d{4})/.exec(s.replace(/\D/g,'').length===8?s.replace(/\D/g,''):'');
-      if(m){ let yy=m[3]; if(yy.length===3 && yy.startsWith('20')) yy=String(yil0);   // 202? -> bu yıl
+      if(m){ let yy=m[3]; 
              const d=tarihDuzelt(+m[1],+m[2],+yy,yil0); if(d){ ti=i; T=d; break; } }
     }
     // ürün: tek satır + ardışık 2 satır birleşimi (örn. "ÇORUM ÇUBUK" + "SALATALIK NO:2")
@@ -1214,7 +1214,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 </script>
 <script>
 const $ = id => document.getElementById(id);
-const MODEL = 'claude-sonnet-5-5';
+const MODEL = 'claude-sonnet-4-5';
 const DEPO_104_KATALOG = [["YMDOK 0001", "SALATALIK TURŞUSU NO.00"], ["YMDOK 0002", "SALATALIK TURŞUSU NO.0"], ["YMDOK 0003", "SALATALIK TURŞUSU NO.1"], ["YMDOK 0004", "SALATALIK TURŞUSU NO.2"], ["YMDOK 0005", "SALATALIK TURŞUSU NO.3"], ["YMDOK 0006", "SALATALIK TURŞUSU NO.2 - KAVANOZLUK"], ["YMDOK 0007", "DOĞRAMALIK SALATALIK TURŞUSU"], ["YMDOK 0008", "ÇORBACI BİBER TURŞUSU"], ["YMDOK 0009", "LAHANA TURŞUSU"], ["YMDOK 0010", "HAVUÇ TURŞUSU"], ["YMDOK 0011", "DOMATES TURŞUSU (YEŞİL)"], ["YMDOK 0012", "KELEK TURŞUSU"], ["YMDOK 0013", "KAPYA BİBER TURŞUSU"], ["YMDOK 0014", "ÇUBUK SALATALIK TURŞUSU NO.3"], ["YMDOK 0015", "SARIMSAK TURŞUSU KARIŞIK BOY"], ["YMDOK 0016", "SALAMURA YAPRAK"], ["YMDOK 0017", "KIRMIZI PANCAR TURŞUSU"], ["YMDOK 0018", "ACI BİBER TURŞUSU"], ["YMDOK 0019", "BİBERİYE (SARI) TURŞUSU"], ["YMDOK 0020", "SARI YAKAN ACI BİBER TURŞUSU"], ["YMDOK 0021", "JALAPENO BİBER TURŞUSU"], ["YMDOK 0022", "KIRMIZILI ACI BİBER TURŞUSU"], ["YMDOK 0023", "KIRMIZILI BİBERİYE TURŞUSU"], ["YMDOK 0024", "KARDOLA BİBER TURŞUSU"], ["YMDOK 0025", "MAKEDON BİBER TURŞUSU"], ["YMDOK 0026", "TOPA BİBER (DOMATES BİBERİ) TURŞUSU"], ["YMDOK 0027", "ACUR TURŞUSU NO.0 (MİDYAT)"], ["YMDOK 0028", "KARIŞIK TURŞU (PET-KOVA-TNK)"], ["YMDOK 0029", "ŞEFTALİ ÇAĞLASI TURŞUSU"], ["YMDOK 0030", "ÇUBUK SALATALIK TURŞUSU NO.1 - ÇORUM"], ["YMDOK 0031", "KIRMIZILI JALAPENO BİBER TURŞUSU"], ["YMDOK 0032", "ÜÇBURUN BİBER TURŞUSU"], ["YMDOK 0033", "ÇUBUK SALATALIK TURŞUSU NO.0 - ANKARA"], ["YMDOK 0034", "ÇUBUK SALATALIK TURŞUSU NO.1 - ANKARA"], ["YMDOK 0035", "ÇUBUK SALATALIK TURŞUSU NO.2 - ÇORUM"], ["YMDOK 0036", "KELEK (KAVANOZLUK)"], ["YMDOK 0037", "KAPARİ TURŞUSU"], ["YMDOK 0039", "ACUR TURŞUSU NO.1 (MİDYAT)"], ["YMDOK 0041", "SARIMSAK TURŞUSU ORTA BOY -TAŞKÖPRÜ"], ["YMDOK 0042", "KARIŞIK TURŞU (720ML-1300ML-1700ML-1,5LT)"], ["YMDOK 0044", "SOSLU LAHANA TURŞUSU"], ["YMDOK 0045", "KİRAZ BİBER TURŞUSU"], ["YMDOK 0046", "FASULYE TURŞUSU"], ["YMDOK 0047", "PEZİK TURŞUSU"], ["YMDOK 0048", "ÇUBUK SALATALIK TURŞUSU NO.00 - ANKARA"], ["YMDOK 0049", "ACUR TURŞUSU NO.2 (MİDYAT)"], ["YMDOK 0050", "SALATALIK TURŞUSU NO.3 - HALKA DİLİMLİ"], ["YMDOK 0051", "ACUR TURŞUSU (ANTEP)"], ["YMDOK 0052", "DOMATES TURŞUSU (KIRMIZI)"], ["YMDOK 0053", "PAPAZ ERİĞİ TURŞUSU"], ["YMDOK 90005", "DEREOTU"], ["YMDOK 903", "SALATALIK TURŞUSU NO.1-(1)"], ["YMDOK 904", "SALATALIK TURŞUSU NO.2-(2)"], ["YMDOK 905", "SALATALIK TURŞUSU NO.3-(3)"]];
 const KISA_ESLESME = {
   'ACI BİBER': 'YMDOK 0018',
