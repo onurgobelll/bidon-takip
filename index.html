@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.34 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.37 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -742,6 +742,16 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       <div class="stock-summary production" role="button" tabindex="0" data-ozet="uretim" aria-label="Üretimdeki bidonlar ayrıntısı"><span>ÜRETİMDE</span><strong id="sUretim">0</strong><small>bugün verilen ›</small></div>
     </div>
     <div class="stock-used" role="button" tabindex="0" data-ozet="kullanilan" id="kullanilanSatir">Kullanılan (stoktan düşen): <b>0</b> bidon ›</div>
+    <div class="kart stock-panel" id="uretimdeKullanilanKart" role="button" tabindex="0" data-ozet="kullanilan" style="border-left:4px solid var(--uyari);margin-bottom:12px;cursor:pointer">
+      <div class="stock-panel-head" style="margin-bottom:6px">
+        <div>
+          <div class="stock-panel-title">🏭 Üretimde Kullanıldılar</div>
+          <div class="stock-panel-note" id="uretimdeKullanilanAlt">Üretimde kullanılıp stoktan düşen bidonlar ve serileri</div>
+        </div>
+        <span class="stock-count-pill" id="uretimdeKullanilanSayi">0 bidon</span>
+      </div>
+      <div id="uretimdeKullanilanListe" class="kucuk" style="line-height:1.45">Henüz üretimde kullanılan bidon kaydı yok.</div>
+    </div>
     <div class="kart stock-detail gizle" id="ozetDetay" aria-live="polite"></div>
     <details class="bakim-kart" id="duzeltmeKarti">
       <summary class="bakim-sum">
@@ -802,6 +812,10 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
           <div class="bakim-aksiyon">
             <button type="button" class="ikincil" id="eksikKisiDoldurBtn" style="border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));color:var(--tuz)">👤 Kişi Listesinden Eksik Kişileri Doldur ve Excel İndir</button>
             <div class="bakim-not">Kişi adı boş kalan bidonları <b>Kişi Listesi</b>'nden en yakın/uygun isimle tamamlayıp Excel olarak indirir ve yerel kayda işler.</div>
+          </div>
+          <div class="bakim-aksiyon">
+            <button type="button" class="ikincil" id="manuelKullanimaAlBtn" style="border-color:color-mix(in srgb,var(--hata) 45%,var(--cizgi));color:var(--hata)">✅ Üretimde Kalanlar Kullanıldı mı? (İadeler Sonrası Onayla)</button>
+            <div class="bakim-not">İadeleri aldıktan sonra üretimde kalan bidonlar için onay ister; onayladığınızda kalan bidonları <b>Üretimde Kullanıldı</b> olarak işler ve hangi bidon & serilerin kullanıldığını Excel'e döker.</div>
           </div>
         </div>
       </div>
@@ -1669,7 +1683,10 @@ document.addEventListener('click', e => {
 function mesaj(id, msg, tur = 'bilgi'){ $(id).innerHTML = msg ? `<div class="durum ${tur}">${esc(msg)}</div>` : ''; }
 const bul = id => DB.bidonlar.find(b => String(b.id) === String(id));
 // Üretime verilen bidon ertesi güne kalmaz: iade edilmediyse "kullanıldı" sayılır ve stoktan düşer.
-function etkinDurum(b){ return (b.durum === 'URETIMDE' && String(b.son || '').slice(0, 10) < bugunISO()) ? 'KULLANILDI' : (b.durum || 'SAHADA'); }
+function etkinDurum(b){
+  if(b.durum === 'KULLANILDI') return 'KULLANILDI';
+  return b.durum || 'SAHADA';
+}
 const sahadaMi = b => etkinDurum(b) === 'SAHADA', uretimdeMi = b => etkinDurum(b) === 'URETIMDE', kullanildiMi = b => etkinDurum(b) === 'KULLANILDI';
 const DURUM_AD = { SAHADA:'Sahada', URETIMDE:'Üretimde', KULLANILDI:'Kullanıldı' };
 const durumAd = b => DURUM_AD[etkinDurum(b)];
@@ -1702,7 +1719,7 @@ const yeniId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() 
 // Sunucudaki kuralların aynısı: Giriş (üretimdeyse olmaz), Çıkış (sadece sahadaki), İade (sadece üretimdeki), kayıtsız bidon olmaz.
 function uygula(db, tip, liste, parti, operator, neden){   // k.bolge: bidon başına bölge
   const z = simdiStr(), g = z.slice(0, 10);
-  db.bidonlar.forEach(b => { if(etkinDurum(b) === 'KULLANILDI') b.durum = 'KULLANILDI'; });   // dünden kalan üretimdekiler kullanıldı
+  // Önceki gün üretimde kalan bidonlar İade edilene kadar Üretimde kalır; kullanım işlemi 17:45 sonrası manuel yapılır
   const m = new Map(db.bidonlar.map(b => [String(b.id), b]));
   const gorulen = new Set(), atlanan = []; let yeni = 0, islenen = 0;
   liste.forEach(k => {
@@ -1858,18 +1875,9 @@ async function islemYap(tip, kayitlar, parti, istekId, neden){
   }));
   const g = { islem:'islem', tip, kayitlar:damgaliKayitlar, parti: parti || '', neden: neden || '', operator: op, istekId: idKod };
   if(demo()){ const s = await api(g); DB = demoOku(); yenileUI(); return s; }
-  // Çoklu cihaz koruması: Diğer cihazların son saniyelerde yaptığı işlemleri görmek için yazmadan önce taze listeyi çek
-  if(navigator.onLine && !kuyruk().length && (Date.now() - sonSunucuSenkron > 3000)){
-    const tazeGeldi = await sunucuSessizCek();
-    if(tazeGeldi && tip === 'GIRIS'){
-      // Sunucudan gelen en güncel sıra numarasına göre seri numaralarını yeniden hizala (çakışma olmasın)
-      const bazli = damgaliKayitlar.map(k => {
-        const c = seriNoCoz(k.tarih);
-        return (c && c.bazTarih) ? Object.assign({}, k, { tarih: c.bazTarih }) : k;
-      });
-      const yenidenNumarali = seriNoOtomatikDoldur(bazli);
-      damgaliKayitlar.splice(0, damgaliKayitlar.length, ...yenidenNumarali);
-    }
+  // Hızlı kayıt: Toplu girişte ağ beklemesini kaldırmak için yazma öncesi tam liste çekmeyi CIKIS/IADE/TASI ile sınırla; GIRIS'te yerel anında işleyip arkada senkronla
+  if(tip !== 'GIRIS' && navigator.onLine && !kuyruk().length && (Date.now() - sonSunucuSenkron > 4000)){
+    await sunucuSessizCek();
   }
   try{
     const s = await gonder(g);
@@ -1938,7 +1946,7 @@ function yenileUI(){
       `<button type="button" class="bolge-chip${b.toUpperCase() === aktifB ? ' secili' : ''}" data-bchip="${esc(b)}">${esc(b)}</button>`
     ).join('') + (aktifB ? `<button type="button" class="bolge-chip" data-bchip="" style="color:var(--soluk)!important">Temizle ✕</button>` : '');
   }
-  DB.bidonlar.forEach(b => { if(etkinDurum(b) === 'KULLANILDI') b.durum = 'KULLANILDI'; });
+  
   const saha = DB.bidonlar.filter(sahadaMi).length;
   const uretim = DB.bidonlar.filter(uretimdeMi).length;
   $('statTotal').textContent = (saha + uretim).toLocaleString('tr-TR');
@@ -2822,6 +2830,34 @@ function stok(){
   $('sSaha').textContent = sa.toLocaleString('tr-TR'); $('sUretim').textContent = ur.toLocaleString('tr-TR');
   $('sToplam').textContent = (sa + ur).toLocaleString('tr-TR');
   $('kullanilanSatir').innerHTML = `Kullanılan (stoktan düşen): <b>${ku.toLocaleString('tr-TR')}</b> bidon ›`;
+  const kullListe = DB.bidonlar.filter(kullanildiMi).sort((a, b) => String(b.son || '').localeCompare(String(a.son || '')));
+  if($('uretimdeKullanilanSayi')) $('uretimdeKullanilanSayi').textContent = `${ku.toLocaleString('tr-TR')} bidon`;
+  if($('uretimdeKullanilanAlt')){
+    $('uretimdeKullanilanAlt').textContent = ku
+      ? 'İadeler sonrası üretimde kalan ve kullanılan bidonlar & serileri (detay için dokunun)'
+      : 'İadeleri aldıktan sonra kalanlar için onay butonunu kullanabilirsiniz';
+  }
+  if($('uretimdeKullanilanListe')){
+    if(!kullListe.length){
+      $('uretimdeKullanilanListe').innerHTML = 'Şu an "Üretimde Kullanıldılar" listesinde kayıt bulunmuyor.';
+    } else {
+      const urunOz = {};
+      kullListe.forEach(b => {
+        const u = urunNorm(b.urun) || '(ürün yok)';
+        urunOz[u] = (urunOz[u] || 0) + 1;
+      });
+      const ozSatir = Object.entries(urunOz)
+        .sort((a, b) => b[1] - a[1])
+        .map(([u, n]) => `<b>${n}</b> ${esc(u)}`).join(' · ');
+      const ilkSeriler = kullListe.slice(0, 8).map(b =>
+        `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--cizgi)"><b>${esc(b.id)}</b><span style="color:var(--yazi)">${esc(b.tarih || '-')}</span><span style="color:var(--soluk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(urunNorm(b.urun) || '-')}</span></div>`
+      ).join('');
+      $('uretimdeKullanilanListe').innerHTML =
+        `<div style="margin-bottom:6px;color:var(--tuz);font-weight:700">${ozSatir}</div>` +
+        `<div>${ilkSeriler}</div>` +
+        (kullListe.length > 8 ? `<div class="kucuk" style="margin-top:4px;font-size:11px">+${kullListe.length - 8} bidon daha (tümünü görmek için karta dokunun)</div>` : '');
+    }
+  }
   const satirlar = Object.entries(say).sort((a, b) => (b[1].saha + b[1].uretim) - (a[1].saha + a[1].uretim));
   const maxUrun = Math.max(1, ...satirlar.map(([, s]) => s.saha + s.uretim));
   $('urunSayisi').textContent = `${satirlar.length} ürün`;
@@ -3743,6 +3779,45 @@ if($('eksikKisiDoldurBtn')){
     ]);
     mesaj('duzDurumMesaj', `✓ Kişi listesi (${kisiler.length} kişi) uygulandı: ${degisen} eksik kişi tamamlandı ve Excel indirildi.`, 'bilgi');
     yenileUI();
+  };
+}
+if($('manuelKullanimaAlBtn')){
+  $('manuelKullanimaAlBtn').onclick = () => {
+    const kalanUretim = (DB.bidonlar || []).filter(b => b.durum === 'URETIMDE');
+    if(!kalanUretim.length){
+      mesaj('duzDurumMesaj', 'Üretimde bekleyen bidon bulunmuyor.', 'bilgi');
+      return;
+    }
+    const ornekler = kalanUretim.slice(0, 6).map(b => `${b.id} (${b.tarih || 'serisiz'})`).join(', ');
+    if(!confirm(`İadeleri aldıktan sonra üretimde kalan ${kalanUretim.length} bidon "Üretimde Kullanıldı" olarak işlensin mi?\nÖrnekler: ${ornekler}${kalanUretim.length > 6 ? '…' : ''}`)) return;
+    const z = simdiStr(), g = z.slice(0, 10);
+    const op = (AYAR.operator || VARSAYILAN_OPERATOR).trim();
+    kalanUretim.forEach(b => {
+      b.durum = 'KULLANILDI';
+      b.son = z;
+      DB.hareketler.push({
+        zaman: z,
+        gun: g,
+        id: b.id,
+        islem: 'KULLANILDI',
+        urun: b.urun || '',
+        tarih: b.tarih || '',
+        kisi: b.kisi || '',
+        parti: '',
+        neden: '17:45 sonrası manuel kullanım',
+        operator: op,
+        kaynak: 'manuel-kullanim|' + CIHAZ_KODU,
+        bolge: b.bolge || ''
+      });
+    });
+    yerelDbYaz(DB);
+    excelYaz(`uretim-kullanilan-bidon-seri-${bugunISO()}.xlsx`, [
+      ['Kullanılan Bidon & Seri Listesi', kalanUretim.map(bidonSatir)],
+      ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
+    ]);
+    mesaj('duzDurumMesaj', `✓ ${kalanUretim.length} bidon ve serisi "Kullanıldı" olarak işlendi ve Excel raporu indirildi.`, 'bilgi');
+    yenileUI();
+    stok();
   };
 }
 
