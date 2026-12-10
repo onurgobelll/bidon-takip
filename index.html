@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.31 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.32 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1684,7 +1684,7 @@ function urunListesi(){
 function ocrUrunAdaylari(){
   return [...new Set([...Object.keys(KISA_ESLESME), ...DEPO_104_KATALOG.map(([, ad]) => ad), ...(DB.urunler || [])])];
 }
-const ISLEM_AD = { GIRIS:'Giriş', CIKIS:'Çıkış', IADE:  'Üretimden veya önceki günlerden geri dönen (kullanılmış sayılan) bidonlar. QR\'ları okut, en sonda Kaydet.' };
+const ISLEM_AD = { GIRIS:'Giriş', CIKIS:'Çıkış', IADE:'İade', TASI:'Yerleştirme', KULLANILDI:'Kullanıldı' };
 const BOLGE_VARSAYILAN = ['M1', 'Y2', 'Z5', 'Y5'];       // Excel bölge şemasındaki bölgeler, öneri olarak
 function bolgeListesi(){ return [...new Set([...BOLGE_VARSAYILAN, ...DB.bidonlar.map(b => b.bolge).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'tr')); }
 function bidonOnekleri(){                                // bidon QR'larının ön ekleri (BD- gibi); bunlara uymayan kod = bölge kodu
@@ -2232,7 +2232,7 @@ const MOD_YARDIM = {
   GIRIS: 'Yeni gelen bidonlar. Ortak bilgiyi yaz, sonra bidonların QR\'larını sırayla okut.',
   CIKIS: 'Üretime verilen bidonlar. QR\'ları okut, en sonda Kaydet. Parça parça yapabilirsin.',
   TASI:  'Bidonları bir bölgeye koy / bölgeler arası taşı. Önce bölgeyi yaz ya da bölgenin QR\'ını okut, sonra bidonların QR\'larını okut, Kaydet.',
-  IADE:  'Üretimden veya önceki günlerden geri dönen (kullanılmış sayılan) bidonlar. QR\'ları okut, en sonda Kaydet.'ları okut, en sonda Kaydet.'
+  IADE:  'Üretimden veya önceki günlerden geri dönen (kullanılmış sayılan) bidonlar. QR\'ları okut, en sonda Kaydet.', en sonda Kaydet.'ları okut, en sonda Kaydet.'
 };
 function etiketOtoUygula(){
   const k = localStorage.getItem('bt_etiketoto');
