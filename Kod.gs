@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.77
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.78
  * - Okuma (islem: 'liste') KİLİTSİZ çalışır: asla "Kilitleme zaman aşımı" vermez, 9.600+ satırı ~1-2 sn'de okur.
  * - Saf JS UTC+3 tarih dönüştürme (Utilities.formatDate darboğazı tamamen kaldırıldı).
  * - Yazma işlemlerinde tüm 9.600 satır yerine YALNIZCA değişen satırlar güncellenir (~0.3-1 sn).
@@ -39,8 +39,8 @@ function doPost(e) {
       return jsonCevap(listeGetir(ss, g));
     }
 
-    // YAZMA (islem, qrbasim): Yalnızca yazma anında kısa kilit alır
-    if (islem === 'islem' || islem === 'qrbasim') {
+    // YAZMA (islem, KULLANILDI, qrbasim): Yalnızca yazma anında kısa kilit alır
+    if (islem === 'islem' || islem === 'KULLANILDI' || islem === 'qrbasim') {
       const lock = LockService.getScriptLock();
       if (!lock.tryLock(15000)) {
         return jsonCevap({ ok: false, hata: 'Sunucu şu an başka bir kaydı işliyor, lütfen 2 saniye sonra tekrar deneyin.' });
@@ -50,7 +50,8 @@ function doPost(e) {
         if (!ss) {
           return jsonCevap({ ok: false, hata: 'Google E-Tablo bulunamadı.' });
         }
-        if (islem === 'islem') {
+        if (islem === 'islem' || islem === 'KULLANILDI') {
+          if (islem === 'KULLANILDI' && !g.tip) g.tip = 'KULLANILDI';
           return jsonCevap(islemUygula(ss, g));
         }
         return jsonCevap(qrBasimKaydet(ss, g));
@@ -66,7 +67,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonCevap({ ok: true, surum: 'v6.77' });
+  return jsonCevap({ ok: true, surum: 'v6.78' });
 }
 
 function tabloAc(props) {

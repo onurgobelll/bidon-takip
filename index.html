@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.77 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.78 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.77 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.78 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.77 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.78 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2188,7 +2188,12 @@ async function kuyrukGonder(){
           kuyrukYaz(k);
           tekrar = true;
         } else {
-          if(x && !kilit){ x.hata = msg; kuyrukYaz(k); }
+          if(x && !kilit){
+          x.hata = /Geçersiz işlem/i.test(msg)
+            ? 'Sunucudaki Kod.gs eski sürümde (Apps Script > Dağıt > Dağıtımları yönet > Kalem > Yeni sürüm > Dağıt yapın).'
+            : msg;
+          kuyrukYaz(k);
+        }
           if(kilit) tekrar = true;
         }
         break;
@@ -2503,7 +2508,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.77 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.78 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -4471,28 +4476,56 @@ function uretimSayfaCiz(){
   }
 
   if($('uKullanilanDetayListe')){
+    const gunIso = v => {
+      const s = String(v || '').trim();
+      const mIso = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+      if(mIso) return mIso[1];
+      const mTr = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(s);
+      if(mTr) return `${mTr[3]}-${mTr[2]}-${mTr[1]}`;
+      return '';
+    };
     const bas = $('uKullBas') ? $('uKullBas').value : '';
     const bit = $('uKullBit') ? $('uKullBit').value : '';
     const filtreli = kullanilanlar.filter(b => {
-      const g = String(b.son || '').slice(0, 10);
+      const g = gunIso(b.son);
       if(bas && (!g || g < bas)) return false;
       if(bit && (!g || g > bit)) return false;
       return true;
     });
+    if($('uKullanilanRozet')){
+      $('uKullanilanRozet').textContent = (bas || bit)
+        ? `${tr(filtreli.length)} / ${tr(kullanilanlar.length)} bidon`
+        : `${tr(kullanilanlar.length)} bidon`;
+    }
     if(!filtreli.length){
       $('uKullanilanDetayListe').innerHTML = '<div class="chart-empty">Seçili aralıkta üretimde kullanılmış bidon kaydı yok.</div>';
     } else {
       const oz = {};
-      filtreli.forEach(b => { const u = urunNorm(b.urun) || '(ürün yok)'; oz[u] = (oz[u] || 0) + 1; });
+      const gunGruplari = {};
+      filtreli.forEach(b => {
+        const u = urunNorm(b.urun) || '(ürün yok)';
+        oz[u] = (oz[u] || 0) + 1;
+        const g = gunIso(b.son) || 'Tarihsiz';
+        if(!gunGruplari[g]) gunGruplari[g] = [];
+        gunGruplari[g].push(b);
+      });
       const ozHtml = Object.entries(oz).sort((a, b) => b[1] - a[1]).map(([u, n]) => `<b>${n}</b> ${esc(u)}`).join(' · ');
-      const satirlar = filtreli.slice(0, 150).map(b =>
-        `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;border-bottom:1px solid var(--cizgi)"><b>${esc(b.id)}</b><span>${esc([urunNorm(b.urun), b.tarih, String(b.son || '').slice(0, 10)].filter(Boolean).join(' · '))}</span></div>`
-      ).join('');
+      const gunler = Object.keys(gunGruplari).sort((a, b) => b.localeCompare(a));
+      const grupHtml = gunler.map(g => {
+        const gListe = gunGruplari[g];
+        const gEtiket = /^\d{4}-\d{2}-\d{2}$/.test(g) ? `${g.slice(8,10)}.${g.slice(5,7)}.${g.slice(0,4)}` : g;
+        const satirlar = gListe.map(b => {
+          const girisG = gunIso(b.giris);
+          const girisEtiket = girisG ? `Giriş: ${girisG.slice(8,10)}.${girisG.slice(5,7)}.${girisG.slice(0,4)}` : '';
+          const detay = [urunNorm(b.urun), b.tarih ? `Seri: ${b.tarih}` : '', girisEtiket, b.bolge ? `Bölge: ${b.bolge}` : ''].filter(Boolean).join(' · ');
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;border-bottom:1px solid var(--cizgi)"><b>${esc(b.id)}</b><span style="text-align:right;font-size:12px">${esc(detay)}</span></div>`;
+        }).join('');
+        return `<div style="margin-bottom:8px;border:1px solid var(--cizgi);border-radius:10px;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--zemin);font-weight:800;font-size:12px"><span>📅 ${esc(gEtiket)}</span><span>${tr(gListe.length)} bidon</span></div>${satirlar}</div>`;
+      }).join('');
       $('uKullanilanDetayListe').innerHTML =
         kullanimTarihOzetiHtml(filtreli, 'Kullanılan Bidonların Tarih Dağılımı', 'uretimKullTarihOzet') +
         `<div class="kucuk" style="margin-bottom:6px;color:var(--tuz);font-weight:700">${ozHtml}</div>` +
-        `<div class="region-list" style="max-height:240px">${satirlar}</div>` +
-        (filtreli.length > 150 ? `<div class="kucuk" style="margin-top:4px;font-size:11px">İlk 150 kayıt listelendi; tamamı için Excel indirin.</div>` : '');
+        `<div class="region-list" style="max-height:420px;overflow-y:auto">${grupHtml}</div>`;
     }
   }
 }
@@ -4519,8 +4552,16 @@ if($('uKullExcelBtn')){
     const { kullanilanlar } = uretimGruplari();
     const bas = $('uKullBas') ? $('uKullBas').value : '';
     const bit = $('uKullBit') ? $('uKullBit').value : '';
+    const gunIsoE = v => {
+      const s = String(v || '').trim();
+      const mIso = /^(\d{4}-\d{2}-\d{2})/.exec(s);
+      if(mIso) return mIso[1];
+      const mTr = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(s);
+      if(mTr) return `${mTr[3]}-${mTr[2]}-${mTr[1]}`;
+      return '';
+    };
     const filtreli = kullanilanlar.filter(b => {
-      const g = String(b.son || '').slice(0, 10);
+      const g = gunIsoE(b.son);
       if(bas && (!g || g < bas)) return false;
       if(bit && (!g || g > bit)) return false;
       return true;
