@@ -1,8 +1,7 @@
 /**
  * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script)
- * İstemci v6.41 Pro ile tam uyumlu:
+ * İstemci v6.42 Pro ile tam uyumlu:
  * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI
- * - Farklı islem / tip yazımlarına ve takma adlarına dayanıklı normalizasyon
  * - istekId tekrar kontrolü (zaman aşımı / çift kayıt koruması)
  * - islem: 'oku' (AI etiket okuma, anahtar Script Properties'te)
  * - Şifre kaynak kodda değil, Script Properties (SIFRE) içinde tutulur
@@ -11,126 +10,39 @@
 const TZ = 'Europe/Istanbul';
 const AI_MODEL = 'claude-sonnet-4-5';
 
-function doOptions(e) {
-  return ContentService
-    .createTextOutput('')
-    .setMimeType(ContentService.MimeType.TEXT);
-}
-
-function trNormalize(metin) {
-  return String(metin || '')
-    .trim()
-    .replace(/İ/g, 'I')
-    .replace(/ı/g, 'i')
-    .replace(/Ş/g, 'S')
-    .replace(/ş/g, 's')
-    .replace(/Ğ/g, 'G')
-    .replace(/ğ/g, 'g')
-    .replace(/Ü/g, 'U')
-    .replace(/ü/g, 'u')
-    .replace(/Ö/g, 'O')
-    .replace(/ö/g, 'o')
-    .replace(/Ç/g, 'C')
-    .replace(/ç/g, 'c')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function islemAdiniCoz(g) {
-  const ham = g.islem || g.action || g.type || (Array.isArray(g.kayitlar) ? 'islem' : '');
-  const norm = trNormalize(ham);
-
-  if (!norm || norm === 'ISLEM' || norm === 'KAYDET' || norm === 'GONDER' || norm === 'HAREKET') {
-    return 'islem';
-  }
-  if (norm === 'LISTE' || norm === 'LISTELE' || norm === 'GETIR' || norm === 'VERI' || norm === 'SENKRON') {
-    return 'liste';
-  }
-  if (norm === 'OKU' || norm === 'OCR' || norm === 'ETIKET_OKU' || norm === 'AI_OKU') {
-    return 'oku';
-  }
-  if (norm === 'QRBASIM' || norm === 'QR_BASIM' || norm === 'QR_KAYDET' || norm === 'BARKOD_BASIM') {
-    return 'qrbasim';
-  }
-  return 'islem';
-}
-
-function tipAdiniCoz(g) {
-  const ham = g.tip || g.islemTipi || g.hareketTipi || g.mode || g.islem || g.action || '';
-  const norm = trNormalize(ham);
-
-  if (norm.indexOf('KULLAN') === 0 || norm === 'TUKETILDI' || norm === 'BITTI') {
-    return 'KULLANILDI';
-  }
-  if (norm.indexOf('GIRIS') === 0 || norm === 'IN' || norm === 'KAYIT' || norm === 'EKLE') {
-    return 'GIRIS';
-  }
-  if (norm.indexOf('CIKIS') === 0 || norm === 'OUT' || norm === 'URETIME_CIKIS' || norm === 'URETIM') {
-    return 'CIKIS';
-  }
-  if (norm.indexOf('IADE') === 0 || norm === 'GERI_AL' || norm === 'RETURN') {
-    return 'IADE';
-  }
-  if (norm.indexOf('TASI') === 0 || norm === 'TRANSFER' || norm === 'BOLGE_DEGISTIR' || norm === 'NAKL') {
-    return 'TASI';
-  }
-  return 'KULLANILDI';
-}
-
 function doPost(e) {
   try {
-    let raw = '{}';
-    if (e && e.postData && typeof e.postData.contents === 'string' && e.postData.contents.trim()) {
-      raw = e.postData.contents;
-    } else if (e && e.parameter && Object.keys(e.parameter).length) {
-      raw = JSON.stringify(e.parameter);
-    }
-
-    let g = {};
-    try {
-      g = JSON.parse(raw);
-    } catch (parseErr) {
-      g = {};
-    }
-    if (typeof g === 'string') {
-      try { g = JSON.parse(g); } catch (e2) { g = {}; }
-    }
-    if (!g || typeof g !== 'object') {
-      g = {};
-    }
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const g = JSON.parse(raw);
 
     const props = PropertiesService.getScriptProperties();
     const dogruSifre = (props.getProperty('SIFRE') || '').trim();
     if (!dogruSifre) {
-      return jsonCevap({
-        ok: false,
-        hata: 'Sunucu şifresi tanımlı değil. Apps Script > Proje Ayarları > Komut Dosyası Özellikleri kısmına SIFRE ekleyin.'
-      });
+      return jsonCevap({ ok: false, hata: 'Sunucu şifresi tanımlı değil. Apps Script > Proje Ayarları > Komut Dosyası Özellikleri kısmına SIFRE ekleyin.' });
     }
     if (String(g.sifre || '').trim() !== dogruSifre) {
       return jsonCevap({ ok: false, hata: 'Şifre hatalı.' });
     }
 
-    const islem = islemAdiniCoz(g);
+    const islem = String(g.islem || '').trim();
     if (islem === 'oku') {
-      return jsonCevap(etiketOkuAI(g.foto || g.image || g.base64, props));
+      return jsonCevap(etiketOkuAI(g.foto, props));
     }
 
     const lock = LockService.getScriptLock();
     lock.waitLock(25000);
     try {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
-      if (!ss) {
-        return jsonCevap({ ok: false, hata: 'Bağlı Google E-Tablo (Spreadsheet) bulunamadı.' });
-      }
       if (islem === 'liste') {
         return jsonCevap(listeGetir(ss));
+      }
+      if (islem === 'islem') {
+        return jsonCevap(islemUygula(ss, g));
       }
       if (islem === 'qrbasim') {
         return jsonCevap(qrBasimKaydet(ss, g));
       }
-      return jsonCevap(islemUygula(ss, g));
+      return jsonCevap({ ok: false, hata: 'Geçersiz işlem: ' + islem });
     } finally {
       lock.releaseLock();
     }
@@ -139,17 +51,8 @@ function doPost(e) {
   }
 }
 
-function doGet(e) {
-  const islem = (e && e.parameter && e.parameter.islem) ? String(e.parameter.islem).trim() : '';
-  if (islem === 'liste') {
-    const props = PropertiesService.getScriptProperties();
-    const dogruSifre = (props.getProperty('SIFRE') || '').trim();
-    const gelenSifre = (e && e.parameter && e.parameter.sifre) ? String(e.parameter.sifre).trim() : '';
-    if (dogruSifre && gelenSifre === dogruSifre) {
-      return jsonCevap(listeGetir(SpreadsheetApp.getActiveSpreadsheet()));
-    }
-  }
-  return jsonCevap({ ok: true, mesaj: 'Yakamoz Bidon Takip API aktif (v6.41 uyumlu).' });
+function doGet() {
+  return jsonCevap({ ok: true, mesaj: 'Yakamoz Bidon Takip API aktif (v6.42 uyumlu).' });
 }
 
 function jsonCevap(obj) {
@@ -247,28 +150,22 @@ function listeGetir(ss) {
     }
   }
 
-  return {
-    ok: true,
-    bidonlar: bidonlar,
-    hareketler: hareketler,
-    sonNo: sonNo,
-    araliklar: araliklar,
-    urunler: urunler
-  };
+  return { ok: true, bidonlar: bidonlar, hareketler: hareketler, sonNo: sonNo, araliklar: araliklar, urunler: urunler };
 }
 
 function islemUygula(ss, g) {
-  const tip = tipAdiniCoz(g);
-
-  let hamKayitlar = g.kayitlar;
-  if (typeof hamKayitlar === 'string') {
-    try { hamKayitlar = JSON.parse(hamKayitlar); } catch (e) { hamKayitlar = []; }
+  const tip = String(g.tip || '').trim().toUpperCase();
+  const izinli = ['GIRIS', 'CIKIS', 'IADE', 'TASI', 'KULLANILDI'];
+  if (izinli.indexOf(tip) === -1) {
+    return { ok: false, hata: 'Geçersiz işlem tipi: ' + tip };
   }
-  const kayitlar = Array.isArray(hamKayitlar) ? hamKayitlar : [];
+
+  const kayitlar = Array.isArray(g.kayitlar) ? g.kayitlar : [];
   if (!kayitlar.length) {
     return { ok: true, islenen: 0, yeni: 0, atlanan: [] };
   }
 
+  // istekId tekrar kontrolü (zaman aşımı sonrası yeniden gönderimde çift kayıt önleme)
   const istekId = String(g.istekId || '').trim();
   const cache = CacheService.getScriptCache();
   if (istekId) {
@@ -281,6 +178,7 @@ function islemUygula(ss, g) {
   const bSh = sayfaGetir(ss, 'Bidonlar', ['id', 'urun', 'tarih', 'kisi', 'mense', 'bolge', 'durum', 'giris', 'son']);
   const hSh = sayfaGetir(ss, 'Hareketler', ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'bolge', 'istekId']);
 
+  // Hareketler sayfasında son 1000 satırda istekId kontrolü (cache süresi dolmuşsa)
   if (istekId && hSh.getLastRow() > 1 && hSh.getLastColumn() >= 13) {
     const basSatir = Math.max(2, hSh.getLastRow() - 999);
     const eskiIdler = hSh.getRange(basSatir, 13, hSh.getLastRow() - basSatir + 1, 1).getValues();
@@ -315,10 +213,8 @@ function islemUygula(ss, g) {
   let islenen = 0;
 
   for (let i = 0; i < kayitlar.length; i++) {
-    const k = (typeof kayitlar[i] === 'string' || typeof kayitlar[i] === 'number')
-      ? { id: String(kayitlar[i]) }
-      : (kayitlar[i] || {});
-    const id = String(k.id || k.bidonId || k.kod || '').trim();
+    const k = kayitlar[i] || {};
+    const id = String(k.id || '').trim();
     if (!id || gorulen[id]) continue;
     gorulen[id] = true;
 
@@ -327,7 +223,7 @@ function islemUygula(ss, g) {
     const b = varMi ? mevcutRows[idx] : null;
     const mevcutDurum = varMi ? String(b[6] || 'SAHADA') : '';
     const mevcutBolge = varMi ? String(b[5] || '') : '';
-    const yeniBolge = String(k.bolge || g.bolge || '').trim();
+    const yeniBolge = String(k.bolge || '').trim();
 
     if (tip === 'GIRIS') {
       if (varMi && mevcutDurum === 'URETIMDE') {
@@ -420,10 +316,6 @@ function etiketOkuAI(b64, props) {
   if (!apiKey) {
     return { ok: false, hata: 'Sunucuda ANTHROPIC_API_KEY tanımlı değil.' };
   }
-  const hamFoto = String(b64 || '').replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '').trim();
-  if (!hamFoto) {
-    return { ok: false, hata: 'Fotoğraf verisi boş.' };
-  }
   const prompt = 'Bu fotoğrafta plastik bidon üzerindeki Türkçe etiketleri oku. QR kodlu etiketi yok say. Sadece şu JSON formatında döndür: {"urun":"","tarih":"GG.AA.YYYY","kisi":"","mense":"","etiket":"kucuk|buyuk|yok","guven":"yuksek|dusuk"}';
   const resp = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post',
@@ -438,7 +330,7 @@ function etiketOkuAI(b64, props) {
       messages: [{
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: hamFoto } },
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: String(b64 || '') } },
           { type: 'text', text: prompt }
         ]
       }]
@@ -451,6 +343,5 @@ function etiketOkuAI(b64, props) {
     return { ok: false, hata: (data.error && data.error.message) || ('AI API hatası: ' + code) };
   }
   const metin = (data.content || []).map(function(c) { return c.text || ''; }).join('').replace(/```json|```/g, '').trim();
-  const jsonMatch = metin.match(/\{[\s\S]*\}/);
-  return { ok: true, veri: JSON.parse(jsonMatch ? jsonMatch[0] : metin) };
+  return { ok: true, veri: JSON.parse(metin) };
 }

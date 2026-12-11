@@ -1,0 +1,25 @@
+YAKAMOZ BIDON TAKİP v6.42 PRO — KURULUM ADIMLARI
+===================================================
+
+1) GITHUB (WEB ARAYÜZÜ):
+   Bu klasördeki şu 7 dosyayı GitHub deponuza yükleyin:
+   - index.html
+   - sw.js
+   - manifest.json
+   - icon-192.png
+   - icon-512.png
+   - icon-192-maskable.png
+   - icon-512-maskable.png
+   (İsterseniz Kod.gs dosyasını da yedek olarak GitHub'a atabilirsiniz.)
+
+2) GOOGLE APPS SCRIPT (SUNUCU - "Geçersiz işlem" HATASINI BİTİREN ADIM):
+   NOT: GitHub'a yüklemek Google E-Tablo sunucusunu güncellemez!
+   a) Google E-Tablonuzu açın -> Üst menüden "Uzantılar" -> "Apps Script" tıklayın.
+   b) Sol taraftaki Kod.gs dosyasının içini tamamen silin ve bu paketteki Kod.gs dosyasının tamamını yapıştırıp Ctrl+S ile kaydedin.
+   c) Sol menüden "Proje Ayarları" (dişli ikonu) -> "Komut Dosyası Özellikleri" -> "Komut dosyası özelliği ekle":
+      - Özellik: SIFRE
+      - Değer: Yeni şifreniz
+   d) Sağ üstten "Dağıt" -> "Dağıtımları yönet" -> Kalem ikonu -> Sürüm: "Yeni sürüm" -> "Dağıt" tıklayın.
+
+3) UYGULAMA AYARLARI:
+   Tarayıcıda Ctrl+Shift+R ile sayfayı yenileyin, "Ayarlar" butonuna basıp Apps Script URL'nizi ve yeni şifrenizi kaydedin.

@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.41 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.42 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1775,6 +1775,78 @@ function tarihDagilimiHtml(kayitlar, baslik, kopyaId){
     ${bloklar}
   </div>`;
 }
+function kullanimTarihOzetiHtml(kayitlar, baslik, kopyaId){
+  if(!kayitlar || !kayitlar.length) return '';
+  // 1) Kullanım / İşlem Gününe Göre Grupla (örn. 10.12.2026 -> 6 bidon)
+  const gunMap = {};
+  // 2) Bidon Seri (Üretim) Tarihine Göre Grupla (örn. 12.10.2026 -> 5 bidon)
+  const seriTarihMap = {};
+
+  kayitlar.forEach(b => {
+    const gunIso = String(b.son || b.gun || '').slice(0, 10);
+    const gunTr = gunIso.length === 10 ? isoToTR(gunIso) : (gunIso || '(tarih yok)');
+    const seriBaz = bazTarihAl(b.tarih);
+    const u = urunNorm(b.urun) || '(ürün yok)';
+
+    if(!gunMap[gunTr]) gunMap[gunTr] = { iso: gunIso, toplam: 0, detay: {} };
+    gunMap[gunTr].toplam++;
+    const dKey = `${u} [${seriBaz}]`;
+    gunMap[gunTr].detay[dKey] = (gunMap[gunTr].detay[dKey] || 0) + 1;
+
+    if(!seriTarihMap[seriBaz]) seriTarihMap[seriBaz] = { toplam: 0, urunler: {} };
+    seriTarihMap[seriBaz].toplam++;
+    seriTarihMap[seriBaz].urunler[u] = (seriTarihMap[seriBaz].urunler[u] || 0) + 1;
+  });
+
+  const gunSirali = Object.entries(gunMap).sort((a, b) => String(b[1].iso).localeCompare(String(a[1].iso)));
+  const seriSirali = Object.entries(seriTarihMap).sort((a, b) => tarihSirala(a[0], b[0]));
+
+  const kopyaSatirlar = [`${baslik} (Toplam ${kayitlar.length} bidon)`, '', '📅 Veriliş / Kullanım Tarihine Göre:'];
+  gunSirali.forEach(([gTr, info]) => {
+    const alt = Object.entries(info.detay).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join(', ');
+    kopyaSatirlar.push(`• ${gTr} → ${info.toplam} bidon (${alt})`);
+  });
+  kopyaSatirlar.push('', '🏷️ Bidon Seri (Üretim) Tarihine Göre:');
+  seriSirali.forEach(([sTr, info]) => {
+    const alt = Object.entries(info.urunler).sort((a, b) => b[1] - a[1]).map(([u, n]) => `${u}: ${n}`).join(', ');
+    kopyaSatirlar.push(`• ${sTr} → ${info.toplam} bidon (${alt})`);
+  });
+
+  window.__kopyaMetin = window.__kopyaMetin || {};
+  window.__kopyaMetin[kopyaId] = kopyaSatirlar.join('\n');
+
+  const gunBlok = gunSirali.map(([gTr, info]) => {
+    const etiketler = Object.entries(info.detay).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+      `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--kart);border:1px solid var(--cizgi);border-radius:7px;padding:2px 7px;margin:2px 4px 2px 0;font-size:11.5px;color:var(--soluk)">${esc(k)}: <b style="color:var(--yazi)">${n}</b></span>`
+    ).join('');
+    return `<div style="padding:6px 0;border-bottom:1px dashed var(--cizgi)">
+      <div style="font-size:13px;font-weight:800;color:var(--yazi)">📅 ${esc(gTr)} <span style="color:var(--tuz)">→ ${info.toplam} bidon</span></div>
+      <div style="margin-top:3px;display:flex;flex-wrap:wrap">${etiketler}</div>
+    </div>`;
+  }).join('');
+
+  const seriBlok = seriSirali.map(([sTr, info]) => {
+    const etiketler = Object.entries(info.urunler).sort((a, b) => b[1] - a[1]).map(([u, n]) =>
+      `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--kart);border:1px solid var(--cizgi);border-radius:7px;padding:2px 7px;margin:2px 4px 2px 0;font-size:11.5px;color:var(--soluk)">${esc(u)}: <b style="color:var(--yazi)">${n}</b></span>`
+    ).join('');
+    return `<div style="padding:6px 0;border-bottom:1px dashed var(--cizgi)">
+      <div style="font-size:13px;font-weight:800;color:var(--yazi)">🏷️ ${esc(sTr)} <span style="color:var(--bidon)">→ ${info.toplam} bidon</span></div>
+      <div style="margin-top:3px;display:flex;flex-wrap:wrap">${etiketler}</div>
+    </div>`;
+  }).join('');
+
+  return `<div style="margin-bottom:10px;padding:10px 12px;background:var(--zemin);border:1px solid var(--cizgi);border-radius:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+      <div style="font-size:12px;font-weight:800;color:var(--tuz)">📊 ${esc(baslik)} (${kayitlar.length} bidon)</div>
+      <button type="button" class="ikincil" data-kopya="${esc(kopyaId)}" style="width:auto;min-height:32px;padding:0 10px;font-size:12px;font-weight:700">📋 Özeti Kopyala</button>
+    </div>
+    <div style="font-size:11px;font-weight:800;color:var(--soluk);letter-spacing:.4px;margin-top:4px">VERİLİŞ / KULLANIM TARİHİNE GÖRE</div>
+    ${gunBlok}
+    <div style="font-size:11px;font-weight:800;color:var(--soluk);letter-spacing:.4px;margin-top:10px">BİDON SERİ (ÜRETİM) TARİHİNE GÖRE</div>
+    ${seriBlok}
+  </div>`;
+}
+
 function metinKopyala(metin, btn){
   const bitti = () => {
     if(!btn) return;
@@ -2966,6 +3038,7 @@ function stok(){
         `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--cizgi)"><b>${esc(b.id)}</b><span style="color:var(--yazi)">${esc(b.tarih || '-')}</span><span style="color:var(--soluk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(urunNorm(b.urun) || '-')}</span></div>`
       ).join('');
       $('uretimdeKullanilanListe').innerHTML =
+        kullanimTarihOzetiHtml(kullListe, 'Kullanılan Bidon Tarih Özeti', 'stokKullKartOzet') +
         `<div style="margin-bottom:6px;color:var(--tuz);font-weight:700">${ozSatir}</div>` +
         `<div>${ilkSeriler}</div>` +
         (kullListe.length > 8 ? `<div class="kucuk" style="margin-top:4px;font-size:11px">+${kullListe.length - 8} bidon daha (tümünü görmek için karta dokunun)</div>` : '');
@@ -3030,6 +3103,7 @@ function ozetDetayCiz(){
   } else {
     const gun = grupla(l, b => String(b.son || '').slice(0, 10)).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14);
     ic = `<p class="od-cumle">Şimdiye kadar <b>${tr(toplam)}</b> bidon kullanıldı ve stoktan düştü.</p><p class="od-not">İadeler sonrası "Kullanıldı" olarak onaylanan bidonlar stoktan düşer. Gerekirse Toplu → İade veya yeniden Giriş ile stoğa geri alınabilir.</p>
+      ${kullanimTarihOzetiHtml(l, 'Kullanılan Bidonların Tarih Dağılımı', 'ozetDetayKullTarih')}
       <div class="od-alt">GÜNE GÖRE (son 14 gün)</div><table class="od-tablo"><tr><th>Gün</th><th>Kullanılan</th></tr>${gun.map(([g, n]) => `<tr><td>${esc(g.length === 10 ? isoToTR(g) : g)}</td><td><b>${tr(n)}</b></td></tr>`).join('') || '<tr><td colspan="2" class="kucuk">Henüz kullanılan yok.</td></tr>'}</table>
       <div class="od-alt">ÜRÜNE GÖRE</div>${barlar(grupla(l, b => b.urun))}
       <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--cizgi)">
@@ -3909,6 +3983,50 @@ function uretimGruplari(){
   return { tumUretim, bugunUretim, oncekiUretim, kullanilanlar };
 }
 
+function kullanimExcelSayfalari(listeKayit){
+  const gunHarita = {}, seriHarita = {};
+  listeKayit.forEach(b => {
+    const gunIso = String(b.son || '').slice(0, 10) || '(tarih yok)';
+    const u = urunNorm(b.urun) || '(ürün yok)';
+    const bt = bazTarihAl(b.tarih);
+    const k1 = `${gunIso}|${u}|${bt}`;
+    if(!gunHarita[k1]) gunHarita[k1] = { gunIso, urun:u, seriTarih:bt, adet:0 };
+    gunHarita[k1].adet++;
+    const k2 = `${bt}|${u}`;
+    if(!seriHarita[k2]) seriHarita[k2] = { seriTarih:bt, urun:u, adet:0 };
+    seriHarita[k2].adet++;
+  });
+  const gunOzet = Object.values(gunHarita)
+    .sort((a, b) => b.gunIso.localeCompare(a.gunIso) || a.urun.localeCompare(b.urun, 'tr') || tarihSirala(a.seriTarih, b.seriTarih))
+    .map(r => {
+      const st = stokCoz(r.urun);
+      return {
+        'Veriliş / Kullanım Tarihi': r.gunIso.length === 10 ? isoToTR(r.gunIso) : r.gunIso,
+        'Stok Kodu': st.kod || '-',
+        'Stok Adı': st.ad || r.urun,
+        'Bidon Seri Tarihi': r.seriTarih,
+        'Bidon Adedi': r.adet
+      };
+    });
+  const seriOzet = Object.values(seriHarita)
+    .sort((a, b) => tarihSirala(a.seriTarih, b.seriTarih) || a.urun.localeCompare(b.urun, 'tr'))
+    .map(r => {
+      const st = stokCoz(r.urun);
+      return {
+        'Bidon Seri (Üretim) Tarihi': r.seriTarih,
+        'Stok Kodu': st.kod || '-',
+        'Stok Adı': st.ad || r.urun,
+        'Bidon Adedi': r.adet
+      };
+    });
+  return [
+    ['Veriliş Tarihine Göre Özet', gunOzet],
+    ['Seri Tarihine Göre Özet', seriOzet],
+    ['Kullanılan Bidon & Seri Listesi', listeKayit.map(bidonSatir)],
+    ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
+  ];
+}
+
 async function uretimKullanildiOnayla(hedefMod, mesajId){
   const { tumUretim, oncekiUretim } = uretimGruplari();
   const hedefListe = (hedefMod === 'onceki') ? oncekiUretim : tumUretim;
@@ -3946,14 +4064,14 @@ async function uretimKullanildiOnayla(hedefMod, mesajId){
     console.warn('KULLANILDI sunucu yaniti:', err);
     uygula(DB, 'KULLANILDI', sunucuKayitlar, '', op, neden);
     yerelDbYaz(DB);
-    durumNotu = `✓ ${hedefListe.length} bidon bu cihazda "Kullanıldı" olarak kilitlendi ve Excel indirildi (Sunucu notu: ${err.message}).`;
+    const aciklama = String(err.message || '').includes('Geçersiz işlem')
+      ? 'Google Apps Script tarafındaki Kod.gs henüz güncellenmemiş — yeni Kod.gs dosyasını Apps Script\'e yapıştırıp Yeni Sürüm dağıtın'
+      : err.message;
+    durumNotu = `✓ ${hedefListe.length} bidon bu cihazda "Kullanıldı" olarak kilitlendi ve Excel indirildi (${aciklama}).`;
     durumTur = 'uyari';
   }
 
-  excelYaz(`uretim-kullanilan-bidon-seri-${bugunISO()}.xlsx`, [
-    ['Kullanılan Bidon & Seri Listesi', hedefListe.map(bidonSatir)],
-    ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
-  ]);
+  excelYaz(`uretim-kullanilan-bidon-seri-${bugunISO()}.xlsx`, kullanimExcelSayfalari(hedefListe));
   mesaj(mId, durumNotu, durumTur);
   yenileUI();
   stok();
@@ -4023,6 +4141,7 @@ function uretimSayfaCiz(){
         `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;border-bottom:1px solid var(--cizgi)"><b>${esc(b.id)}</b><span>${esc([urunNorm(b.urun), b.tarih, String(b.son || '').slice(0, 10)].filter(Boolean).join(' · '))}</span></div>`
       ).join('');
       $('uKullanilanDetayListe').innerHTML =
+        kullanimTarihOzetiHtml(filtreli, 'Kullanılan Bidonların Tarih Dağılımı', 'uretimKullTarihOzet') +
         `<div class="kucuk" style="margin-bottom:6px;color:var(--tuz);font-weight:700">${ozHtml}</div>` +
         `<div class="region-list" style="max-height:240px">${satirlar}</div>` +
         (filtreli.length > 150 ? `<div class="kucuk" style="margin-top:4px;font-size:11px">İlk 150 kayıt listelendi; tamamı için Excel indirin.</div>` : '');
@@ -4063,10 +4182,7 @@ if($('uKullExcelBtn')){
       return;
     }
     const dosyaAd = (bas || bit) ? `uretim-kullanilan-${bas || 'baslangic'}_${bit || bugunISO()}.xlsx` : `uretim-kullanilan-${bugunISO()}.xlsx`;
-    excelYaz(dosyaAd, [
-      ['Kullanılan Bidon & Seri Listesi', filtreli.map(bidonSatir)],
-      ['104 Depo Stok Listesi', DEPO_104_KATALOG.map(([kod, ad]) => ({ 'Stok Kodu': kod, 'Stok Adı': ad }))]
-    ]);
+    excelYaz(dosyaAd, kullanimExcelSayfalari(filtreli));
   };
 }
 
