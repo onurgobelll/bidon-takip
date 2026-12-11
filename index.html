@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.66 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.68 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.66 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.68 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -487,7 +487,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .saha-kilitli #otoKasaKart{display:none!important}
 
 
-/* ---- v6.66 Pro: Sade Ana Ekran & Güçlü Etiket Okuma ---- */
+/* ---- v6.68 Pro: Sade Ana Ekran & Güçlü Etiket Okuma ---- */
 .hizli-mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 12px}
 .hizli-mod-btn{min-height:54px!important;font-size:14px!important;font-weight:800!important;border-radius:13px!important;display:flex;align-items:center;justify-content:center;gap:6px}
 .detay-ac-satir{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--cizgi);font-size:12px;color:var(--soluk)}
@@ -496,7 +496,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 
 
 
-/* ---- v6.66 Pro: Tam Odak Saha Ekranı & Çalışan Yönetici Girişi ---- */
+/* ---- v6.68 Pro: Tam Odak Saha Ekranı & Çalışan Yönetici Girişi ---- */
 .saha-temiz-kutu{display:flex;flex-direction:column;gap:10px;margin:10px 0 12px;padding:12px;border-radius:14px;background:var(--kart);border:1px solid var(--cizgi)}
 .saha-ust-satir{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .saha-ust-satir b{font-size:13.5px;color:var(--tuz)}
@@ -509,12 +509,29 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .saha-islem-4 button{min-height:50px!important;font-size:14px!important;font-weight:800!important;border-radius:12px!important}
 .saha-sade-mod #sGiris > :not(.saha-temiz-kutu):not(#durum){display:none!important}
 
+
+/* ---- v6.68 Pro: Tüm Butonların Basılabilir ve Tıklanabilir Olması ---- */
+button, [role="button"], .hizli-mod-btn, .saha-islem-4 button, .saha-ust-satir button, nav button, header button {
+  pointer-events: auto !important;
+  touch-action: manipulation !important;
+  cursor: pointer !important;
+  position: relative;
+  z-index: 2;
+}
+header, nav, .saha-temiz-kutu, .saha-ust-satir, .saha-islem-4 {
+  pointer-events: auto !important;
+}
+.gizle {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 </style>
 </head>
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.66 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.68 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1137,24 +1154,25 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 
   /* ---------- 2) kırp + düzelt + kontrast ---------- */
   function kirp(img, sc, c, aciEk, hedefW){
-    const pad = 8, W = c.lw + pad*2, H = c.lh + pad*2;
+    const pad = 6, W = c.lw + pad*2, H = c.lh + pad*2;
     const k = hedefW / W;
-    const cw = Math.max(64, Math.round(W*k)), ch = Math.max(48, Math.round(H*k));
+    const cw = Math.max(48, Math.round(W*k)), ch = Math.max(36, Math.round(H*k));
     const cv = yeniCanvas(cw, ch), x = cv.getContext('2d');
     x.fillStyle='#fff'; x.fillRect(0,0,cw,ch);
-    x.imageSmoothingEnabled = true;
     x.imageSmoothingQuality='high';
     x.translate(cw/2, ch/2); x.rotate(-(c.aci + aciEk)*Math.PI/180); x.scale(k/sc, k/sc); x.translate(-c.cx*sc, -c.cy*sc);
     x.drawImage(img, 0, 0);
     x.setTransform(1,0,0,1,0,0);
-    const d = x.getImageData(0,0,cw,ch), p = d.data, hist = new Uint32Array(256);
-    for(let i=0;i<p.length;i+=4){ const g=(p[i]*0.299+p[i+1]*0.587+p[i+2]*0.114)|0; p[i]=g; hist[g]++; }
-    const n=cw*ch; let lo=0, hi=255, acc=0;
-    for(let i=0;i<256;i++){ acc+=hist[i]; if(acc>n*0.015){lo=i;break;} }
-    acc=0; for(let i=255;i>=0;i--){ acc+=hist[i]; if(acc>n*0.12){hi=i;break;} }
-    const rng=Math.max(32,hi-lo);
-    for(let i=0;i<p.length;i+=4){ let v=((p[i]-lo)*255/rng); v=v<0?0:v>255?255:v; p[i]=p[i+1]=p[i+2]=v; p[i+3]=255; }
-    x.putImageData(d,0,0);
+    if(hedefW > 400){
+      const d = x.getImageData(0,0,cw,ch), p = d.data, hist = new Uint32Array(256);
+      for(let i=0;i<p.length;i+=4){ const g=(p[i]*0.3+p[i+1]*0.59+p[i+2]*0.11)|0; p[i]=g; hist[g]++; }
+      const n=cw*ch; let lo=0, hi=255, acc=0;
+      for(let i=0;i<256;i++){ acc+=hist[i]; if(acc>n*0.02){lo=i;break;} }
+      acc=0; for(let i=255;i>=0;i--){ acc+=hist[i]; if(acc>n*0.15){hi=i;break;} }
+      const rng=Math.max(40,hi-lo);
+      for(let i=0;i<p.length;i+=4){ let v=((p[i]-lo)*255/rng); v=v<0?0:v>255?255:v; p[i]=p[i+1]=p[i+2]=v; p[i+3]=255; }
+      x.putImageData(d,0,0);
+    }
     return cv;
   }
 
@@ -1307,7 +1325,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
   /* ---------- 5a) tek fotoğraf: çoklu okuma + oylama ---------- */
   // ocr: async (canvas, psm) => metin
   async function oku(img, ocr, urunler, opsiyon){
-    const o = Object.assign({ maxAday: 3, maxOcr: 5, bilinen: null, genislik: 520, hizli: false, ilk: null, yil: new Date().getFullYear(), log: null, ilerleme: null, iptal: null }, opsiyon||{});
+    const o = Object.assign({ maxAday: 3, maxOcr: 4, bilinen: null, genislik: 480, hizli: false, ilk: null, yil: new Date().getFullYear(), log: null, ilerleme: null, iptal: null }, opsiyon||{});
     const { aw, ah, sc, rgba } = analiz(img);
     const kutu = oyKutusu(); let ocrSay = 0, ilkVerildi = false;
     const dene = async (cv, psm, bilgi) => {
@@ -1319,26 +1337,28 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       if(r){
         kutu.ekle(r);
         if(!ilkVerildi && r.urun && r.tarih && o.ilk){ ilkVerildi = true; o.ilk(r); }
-        if(r.urun && r.tarih && (r.guven === 'yuksek' || o.hizli)) return Object.assign({}, r, { guven: 'yuksek' });
+        if(o.hizli && r.urun && r.tarih) return Object.assign({}, r, { guven: 'yuksek' });
+        if(r.guven === 'yuksek' && r.urun && r.tarih) return r;
       }
       return kutu.karar(false);
     };
     const tum=[];
-    const esikler = [[185,1],[160,1],[185,3],[135,1]];
+    const maksAday = o.hizli ? 1 : o.maxAday;
+    const esikler = o.hizli ? [[175,1]] : [[185,1],[185,3],[160,1],[135,1]];
     for(const [esik,er] of esikler){
       for(const c of adaylar(rgba,aw,ah,esik,er)){
         if(tum.some(t=>Math.abs(t.cx-c.cx)<c.lw*0.4 && Math.abs(t.cy-c.cy)<c.lh*0.4)) continue;
-        if(tum.length>=o.maxAday) break;
+        if(tum.length>=maksAday) break;
         tum.push(c);
         const cv = kirp(img, sc, c, 0, o.genislik);
-        for(const psm of ['6','11']){ const k = await dene(cv, psm, {aday:tum.length, ek:0}); if(k) return Object.assign(k,{okumaSayisi:ocrSay}); }
+        const psmler = o.hizli ? ['6'] : ['6','11'];
+        for(const psm of psmler){ const k = await dene(cv, psm, {aday:tum.length, ek:0}); if(k) return Object.assign(k,{okumaSayisi:ocrSay}); }
       }
-      if(tum.length>=o.maxAday || ocrSay>=o.maxOcr) break;
+      if(tum.length>=maksAday) break;
     }
-    if(ocrSay < o.maxOcr){
+    if(!o.hizli){
       for(const ek of [90,-90,180,-12,12]){
         for(const [ci,c] of tum.slice(0,2).entries()){
-          if(ocrSay >= o.maxOcr) break;
           const k = await dene(kirp(img, sc, c, ek, o.genislik), '6', {aday:ci+1, ek});
           if(k) return Object.assign(k,{okumaSayisi:ocrSay});
         }
@@ -2483,7 +2503,52 @@ function sekme(ad){
   if(ad === 'Stok'){ stok(); sunucuSessizCek(); }
   if(ad === 'QR'){ qrSonGoster(); qrOnizle();
 
-/* ---- v6.66 Pro: Çalışan Saha Ekranı & Yönetici Girişi ---- */
+/* ---- v6.68 Pro: Garanti Buton Bağlama & Aktiflik Kontrolü ---- */
+function v668ButonlariAktifYap(){
+  try{
+    document.querySelectorAll('button').forEach(btn => {
+      if(btn.id === 'tKaydet' || btn.id === 'kaydet') return;
+      btn.disabled = false;
+      btn.removeAttribute('disabled');
+      btn.style.pointerEvents = 'auto';
+      btn.style.touchAction = 'manipulation';
+    });
+    if($('yoneticiAcBtn66')){
+      $('yoneticiAcBtn66').onclick = (e) => { e.preventDefault(); yonetici66GirisYap(); };
+    }
+    if($('btnSahaGiris')){
+      $('btnSahaGiris').onclick = (e) => { e.preventDefault(); saha66IslemAc('GIRIS'); };
+    }
+    if($('btnSahaCikis')){
+      $('btnSahaCikis').onclick = (e) => { e.preventDefault(); saha66IslemAc('CIKIS'); };
+    }
+    if($('btnSahaIade')){
+      $('btnSahaIade').onclick = (e) => { e.preventDefault(); saha66IslemAc('IADE'); };
+    }
+    if($('btnSahaYerlestir')){
+      $('btnSahaYerlestir').onclick = (e) => { e.preventDefault(); saha66IslemAc('TASI'); };
+    }
+    if(typeof SEKMELER === 'object' && SEKMELER){
+      Object.keys(SEKMELER).forEach(k => {
+        const el = $('t' + k);
+        if(el){
+          el.disabled = false;
+          el.removeAttribute('disabled');
+          el.onclick = (e) => { e.preventDefault(); sekme(k); };
+        }
+      });
+    }
+  }catch(err){ console.warn('v668ButonlariAktifYap:', err); }
+}
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', v668ButonlariAktifYap);
+} else {
+  v668ButonlariAktifYap();
+}
+setTimeout(v668ButonlariAktifYap, 300);
+
+
+/* ---- v6.68 Pro: Çalışan Saha Ekranı & Yönetici Girişi ---- */
 const YONETICI_OTURUM_66 = 'bt_yonetici_66_acik';
 function yonetici66Aktif(){
   return sessionStorage.getItem(YONETICI_OTURUM_66) === '1';
