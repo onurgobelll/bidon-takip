@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.75
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.76
  * - Okuma (islem: 'liste') KİLİTSİZ çalışır: asla "Kilitleme zaman aşımı" vermez, 9.600+ satırı ~1-2 sn'de okur.
  * - Saf JS UTC+3 tarih dönüştürme (Utilities.formatDate darboğazı tamamen kaldırıldı).
  * - Yazma işlemlerinde tüm 9.600 satır yerine YALNIZCA değişen satırlar güncellenir (~0.3-1 sn).
@@ -66,7 +66,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonCevap({ ok: true, surum: 'v6.75' });
+  return jsonCevap({ ok: true, surum: 'v6.76' });
 }
 
 function tabloAc(props) {
