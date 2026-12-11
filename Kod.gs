@@ -2,6 +2,7 @@
  * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script)
  * İstemci v6.41 Pro ile tam uyumlu:
  * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI
+ * - Farklı islem / tip yazımlarına ve takma adlarına dayanıklı normalizasyon
  * - istekId tekrar kontrolü (zaman aşımı / çift kayıt koruması)
  * - islem: 'oku' (AI etiket okuma, anahtar Script Properties'te)
  * - Şifre kaynak kodda değil, Script Properties (SIFRE) içinde tutulur
@@ -16,12 +17,88 @@ function doOptions(e) {
     .setMimeType(ContentService.MimeType.TEXT);
 }
 
+function trNormalize(metin) {
+  return String(metin || '')
+    .trim()
+    .replace(/İ/g, 'I')
+    .replace(/ı/g, 'i')
+    .replace(/Ş/g, 'S')
+    .replace(/ş/g, 's')
+    .replace(/Ğ/g, 'G')
+    .replace(/ğ/g, 'g')
+    .replace(/Ü/g, 'U')
+    .replace(/ü/g, 'u')
+    .replace(/Ö/g, 'O')
+    .replace(/ö/g, 'o')
+    .replace(/Ç/g, 'C')
+    .replace(/ç/g, 'c')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+function islemAdiniCoz(g) {
+  const ham = g.islem || g.action || g.type || (Array.isArray(g.kayitlar) ? 'islem' : '');
+  const norm = trNormalize(ham);
+
+  if (!norm || norm === 'ISLEM' || norm === 'KAYDET' || norm === 'GONDER' || norm === 'HAREKET') {
+    return 'islem';
+  }
+  if (norm === 'LISTE' || norm === 'LISTELE' || norm === 'GETIR' || norm === 'VERI' || norm === 'SENKRON') {
+    return 'liste';
+  }
+  if (norm === 'OKU' || norm === 'OCR' || norm === 'ETIKET_OKU' || norm === 'AI_OKU') {
+    return 'oku';
+  }
+  if (norm === 'QRBASIM' || norm === 'QR_BASIM' || norm === 'QR_KAYDET' || norm === 'BARKOD_BASIM') {
+    return 'qrbasim';
+  }
+  return 'islem';
+}
+
+function tipAdiniCoz(g) {
+  const ham = g.tip || g.islemTipi || g.hareketTipi || g.mode || g.islem || g.action || '';
+  const norm = trNormalize(ham);
+
+  if (norm.indexOf('KULLAN') === 0 || norm === 'TUKETILDI' || norm === 'BITTI') {
+    return 'KULLANILDI';
+  }
+  if (norm.indexOf('GIRIS') === 0 || norm === 'IN' || norm === 'KAYIT' || norm === 'EKLE') {
+    return 'GIRIS';
+  }
+  if (norm.indexOf('CIKIS') === 0 || norm === 'OUT' || norm === 'URETIME_CIKIS' || norm === 'URETIM') {
+    return 'CIKIS';
+  }
+  if (norm.indexOf('IADE') === 0 || norm === 'GERI_AL' || norm === 'RETURN') {
+    return 'IADE';
+  }
+  if (norm.indexOf('TASI') === 0 || norm === 'TRANSFER' || norm === 'BOLGE_DEGISTIR' || norm === 'NAKL') {
+    return 'TASI';
+  }
+  return 'KULLANILDI';
+}
+
 function doPost(e) {
   try {
-    const raw = (e && e.postData && typeof e.postData.contents === 'string' && e.postData.contents.trim())
-      ? e.postData.contents
-      : '{}';
-    const g = JSON.parse(raw);
+    let raw = '{}';
+    if (e && e.postData && typeof e.postData.contents === 'string' && e.postData.contents.trim()) {
+      raw = e.postData.contents;
+    } else if (e && e.parameter && Object.keys(e.parameter).length) {
+      raw = JSON.stringify(e.parameter);
+    }
+
+    let g = {};
+    try {
+      g = JSON.parse(raw);
+    } catch (parseErr) {
+      g = {};
+    }
+    if (typeof g === 'string') {
+      try { g = JSON.parse(g); } catch (e2) { g = {}; }
+    }
+    if (!g || typeof g !== 'object') {
+      g = {};
+    }
 
     const props = PropertiesService.getScriptProperties();
     const dogruSifre = (props.getProperty('SIFRE') || '').trim();
@@ -35,13 +112,9 @@ function doPost(e) {
       return jsonCevap({ ok: false, hata: 'Şifre hatalı.' });
     }
 
-    const islem = String(g.islem || '').trim();
-    if (!islem) {
-      return jsonCevap({ ok: false, hata: 'İşlem parametresi (islem) boş.' });
-    }
-
+    const islem = islemAdiniCoz(g);
     if (islem === 'oku') {
-      return jsonCevap(etiketOkuAI(g.foto, props));
+      return jsonCevap(etiketOkuAI(g.foto || g.image || g.base64, props));
     }
 
     const lock = LockService.getScriptLock();
@@ -54,13 +127,10 @@ function doPost(e) {
       if (islem === 'liste') {
         return jsonCevap(listeGetir(ss));
       }
-      if (islem === 'islem') {
-        return jsonCevap(islemUygula(ss, g));
-      }
       if (islem === 'qrbasim') {
         return jsonCevap(qrBasimKaydet(ss, g));
       }
-      return jsonCevap({ ok: false, hata: 'Geçersiz işlem: ' + islem });
+      return jsonCevap(islemUygula(ss, g));
     } finally {
       lock.releaseLock();
     }
@@ -188,13 +258,13 @@ function listeGetir(ss) {
 }
 
 function islemUygula(ss, g) {
-  const tip = String(g.tip || '').trim().toUpperCase();
-  const izinli = ['GIRIS', 'CIKIS', 'IADE', 'TASI', 'KULLANILDI'];
-  if (izinli.indexOf(tip) === -1) {
-    return { ok: false, hata: 'Geçersiz işlem tipi: ' + tip };
-  }
+  const tip = tipAdiniCoz(g);
 
-  const kayitlar = Array.isArray(g.kayitlar) ? g.kayitlar : [];
+  let hamKayitlar = g.kayitlar;
+  if (typeof hamKayitlar === 'string') {
+    try { hamKayitlar = JSON.parse(hamKayitlar); } catch (e) { hamKayitlar = []; }
+  }
+  const kayitlar = Array.isArray(hamKayitlar) ? hamKayitlar : [];
   if (!kayitlar.length) {
     return { ok: true, islenen: 0, yeni: 0, atlanan: [] };
   }
@@ -245,8 +315,10 @@ function islemUygula(ss, g) {
   let islenen = 0;
 
   for (let i = 0; i < kayitlar.length; i++) {
-    const k = kayitlar[i] || {};
-    const id = String(k.id || '').trim();
+    const k = (typeof kayitlar[i] === 'string' || typeof kayitlar[i] === 'number')
+      ? { id: String(kayitlar[i]) }
+      : (kayitlar[i] || {});
+    const id = String(k.id || k.bidonId || k.kod || '').trim();
     if (!id || gorulen[id]) continue;
     gorulen[id] = true;
 
@@ -255,7 +327,7 @@ function islemUygula(ss, g) {
     const b = varMi ? mevcutRows[idx] : null;
     const mevcutDurum = varMi ? String(b[6] || 'SAHADA') : '';
     const mevcutBolge = varMi ? String(b[5] || '') : '';
-    const yeniBolge = String(k.bolge || '').trim();
+    const yeniBolge = String(k.bolge || g.bolge || '').trim();
 
     if (tip === 'GIRIS') {
       if (varMi && mevcutDurum === 'URETIMDE') {
