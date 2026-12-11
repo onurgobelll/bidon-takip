@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.51 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.52 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -476,12 +476,30 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar summary::after{content:"＋";font-size:16px;color:var(--tuz)}
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
+
+/* ---- v6.52 Pro: Hızlı Okuma Cihaz Modu & Şifreli Yönetim Kilidi ---- */
+.hizli-cihaz-modu .stock-head,
+.hizli-cihaz-modu #uretimdeKullanilanKart,
+.hizli-cihaz-modu #duzeltmeKarti,
+.hizli-cihaz-modu .stock-export,
+.hizli-cihaz-modu #otoKasaKart,
+.hizli-cihaz-modu .ek-araclar,
+.hizli-cihaz-modu #bolgeSayimKart,
+.hizli-cihaz-modu #qrSorguKart{display:none!important}
+.hizli-cihaz-modu .entry-card .bolge-bar{padding:8px 10px;margin-bottom:8px}
+.hizli-cihaz-modu .entry-card #otoGiris{min-height:64px;font-size:16px}
+.hizli-cihaz-modu .tool-grid{margin-top:8px}
+.hizli-cihaz-modu .tool-tile{min-height:54px!important}
+.cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
+.cihaz-mod-bar b{color:var(--tuz)}
+.cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
+
 </style>
 </head>
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.51 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.52 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -506,6 +524,17 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
     <button class="ikincil" id="ocrTest" style="margin-top:10px">Etiket okuyucuyu dene</button>
     <div id="ocrTestSonuc" class="kucuk" style="margin-top:6px"></div>
     <div style="height:12px"></div>
+    <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--zemin);border:1px solid var(--cizgi)">
+      <div style="font-size:13px;font-weight:800;color:var(--tuz);margin-bottom:4px">⚡ Okuma Cihazı Modu (Terminal / Saha Hızı)</div>
+      <div class="kucuk" style="margin-bottom:8px">Sadece QR + etiket okuma ve giriş/çıkış yapacak cihazlarda ağır stok/analiz/yedek panellerini gizleyerek cihazı hızlandırır. Tam panel ve yönetim araçları <b>Şifre</b> ile açılır.</div>
+      <label class="cb-satir" style="margin:4px 0"><input type="checkbox" id="hizliOkumaCihaz"> Bu cihazı "Hızlı Okuma Cihazı" olarak ayarla (Önerilen)</label>
+      <div class="sira" style="margin-top:8px">
+        <button type="button" class="ikincil" id="yonetimKilidiAcBtn" style="min-height:40px;font-size:12.5px;border-color:var(--bidon);color:var(--bidon)">🔓 Şifre ile Tam Paneli Aç</button>
+        <button type="button" class="ikincil" id="yonetimKilidiKapatBtn" style="min-height:40px;font-size:12.5px">🔒 Okuma Moduna Dön</button>
+      </div>
+      <div id="yonetimKilitDurum" class="kucuk" style="margin-top:6px;font-weight:700"></div>
+    </div>
+    <div style="height:10px"></div>
     <button id="ayarKaydet">Ayarı kaydet</button>
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--cizgi)">
       <div style="font-size:13px;font-weight:700;color:var(--tuz);margin-bottom:4px">👤 Kişi Listesi (OCR Yakın İsim Eşleştirme)</div>
@@ -520,6 +549,13 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 
   <!-- GİRİŞ (foto) -->
   <section id="sGiris">
+    <div class="cihaz-mod-bar" id="cihazModBar">
+      <div>📱 Panel: <b id="aktifPanelEtiketi">Tam Operasyon Paneli</b> <span class="kucuk" id="aktifPanelAlt" style="font-size:11px">· Tüm modüller aktif</span></div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="ikincil" id="hizliModGecisBtn">⚡ Hızlı Okuma</button>
+        <button type="button" class="ikincil" id="tamPanelSifreBtn">🔐 Şifreli Yönetim</button>
+      </div>
+    </div>
     <div class="dashboard-head"><div><div class="eyebrow">SAHA OPERASYONLARI</div><div class="dashboard-title">Operasyon özeti</div><div class="dashboard-date" id="dashboardDate">Güncel durum</div></div><span class="live-dot">CANLI STOK</span></div>
     <div class="metric-grid" aria-label="Güncel özet">
       <div class="metric" role="button" tabindex="0" data-dash-go="toplam"><div class="metric-label">Tesiste toplam</div><div class="metric-value" id="statTotal">–</div><div class="metric-sub">aktif stok <span>Detay ›</span></div></div>
@@ -2138,10 +2174,16 @@ setInterval(() => {
     sunucuSessizCek();
   }
 }, 90000);
+let sonDatalistSay = -1;
 function yenileUI(){
-  $('urunListe').innerHTML = urunListesi().map(u => `<option>${esc(u)}</option>`).join('');
+  const bSay = (DB.bidonlar || []).length;
+  if(bSay !== sonDatalistSay){
+    sonDatalistSay = bSay;
+    $('urunListe').innerHTML = urunListesi().map(u => `<option>${esc(u)}</option>`).join('');
+    const bolgeler = bolgeListesi();
+    $('bolgeListe').innerHTML = bolgeler.map(u => `<option>${esc(u)}</option>`).join('');
+  }
   const bolgeler = bolgeListesi();
-  $('bolgeListe').innerHTML = bolgeler.map(u => `<option>${esc(u)}</option>`).join('');
   if($('bolgeChipRow')){
     const aktifB = ($('hizliBolge') ? $('hizliBolge').value : (localStorage.getItem('bt_sonbolge') || '')).trim().toUpperCase();
     $('bolgeChipRow').innerHTML = bolgeler.slice(0, 8).map(b =>
@@ -2312,6 +2354,112 @@ function sekme(ad){
   if(ad === 'QR'){ qrSonGoster(); qrOnizle(); }
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
+
+/* ---- v6.52 Pro: Hızlı Okuma Cihaz Modu & Şifreli Yönetim Paneli ---- */
+const HIZLI_CIHAZ_KEY = 'bt_hizli_cihaz';
+const YONETIM_ACIK_KEY = 'bt_yonetim_acik';
+
+function hizliCihazMi(){
+  const v = localStorage.getItem(HIZLI_CIHAZ_KEY);
+  return v === null ? true : v === '1';
+}
+function yonetimAcikMi(){
+  return sessionStorage.getItem(YONETIM_ACIK_KEY) === '1';
+}
+function panelModunuUygula(){
+  const hizli = hizliCihazMi();
+  const yonetimAcik = !hizli || yonetimAcikMi();
+  document.body.classList.toggle('hizli-cihaz-modu', hizli && !yonetimAcik);
+  if($('hizliOkumaCihaz')) $('hizliOkumaCihaz').checked = hizli;
+  if($('aktifPanelEtiketi')){
+    $('aktifPanelEtiketi').textContent = (hizli && !yonetimAcik) ? 'Hızlı Okuma Cihazı' : 'Tam Yönetim & Operasyon';
+  }
+  if($('aktifPanelAlt')){
+    $('aktifPanelAlt').textContent = (hizli && !yonetimAcik)
+      ? '· Hızlı tarama & giriş/çıkış odaklı'
+      : '· Stok, üretim, düzeltme ve yedek açık';
+  }
+  if($('yonetimKilitDurum')){
+    $('yonetimKilitDurum').textContent = yonetimAcik
+      ? 'Durum: Tam yönetim paneli açık.'
+      : 'Durum: Hızlı okuma modu aktif (Tam panel için şifre gerekir).';
+  }
+}
+
+function sifreIleYonetimAc(){
+  if(!hizliCihazMi()){
+    sessionStorage.setItem(YONETIM_ACIK_KEY, '1');
+    panelModunuUygula();
+    return true;
+  }
+  const girilen = prompt('Yönetim / Stok / Üretim panelini açmak için sunucu şifresini girin:');
+  if(girilen === null) return false;
+  const temiz = String(girilen).trim();
+  const dogru = (AYAR.sifre || '').trim();
+  if(dogru && temiz === dogru){
+    sessionStorage.setItem(YONETIM_ACIK_KEY, '1');
+    panelModunuUygula();
+    return true;
+  }
+  if(!dogru && temiz.length >= 2){
+    AYAR.sifre = temiz;
+    localStorage.setItem('bt_sifre', temiz);
+    sessionStorage.setItem(YONETIM_ACIK_KEY, '1');
+    panelModunuUygula();
+    return true;
+  }
+  alert('Şifre hatalı. Ayarlar ekranındaki sunucu şifresini girin.');
+  return false;
+}
+
+// Wrap sekme() so switching to Uretim / Stok / QR in Hızlı Okuma mode checks password once per session
+const _orijinalSekme = sekme;
+sekme = function(ad){
+  if((ad === 'Uretim' || ad === 'Stok' || ad === 'QR') && hizliCihazMi() && !yonetimAcikMi()){
+    if(!sifreIleYonetimAc()) return;
+  }
+  _orijinalSekme(ad);
+};
+Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
+
+if($('hizliOkumaCihaz')){
+  $('hizliOkumaCihaz').onchange = () => {
+    localStorage.setItem(HIZLI_CIHAZ_KEY, $('hizliOkumaCihaz').checked ? '1' : '0');
+    if(!$('hizliOkumaCihaz').checked){
+      sessionStorage.setItem(YONETIM_ACIK_KEY, '1');
+    }
+    panelModunuUygula();
+  };
+}
+if($('yonetimKilidiAcBtn')){
+  $('yonetimKilidiAcBtn').onclick = () => { sifreIleYonetimAc(); };
+}
+if($('yonetimKilidiKapatBtn')){
+  $('yonetimKilidiKapatBtn').onclick = () => {
+    localStorage.setItem(HIZLI_CIHAZ_KEY, '1');
+    sessionStorage.removeItem(YONETIM_ACIK_KEY);
+    panelModunuUygula();
+    sekme('Giris');
+  };
+}
+if($('hizliModGecisBtn')){
+  $('hizliModGecisBtn').onclick = () => {
+    localStorage.setItem(HIZLI_CIHAZ_KEY, '1');
+    sessionStorage.removeItem(YONETIM_ACIK_KEY);
+    panelModunuUygula();
+    sekme('Toplu');
+    modSec('GIRIS');
+  };
+}
+if($('tamPanelSifreBtn')){
+  $('tamPanelSifreBtn').onclick = () => {
+    if(sifreIleYonetimAc()){
+      sekme('Stok');
+    }
+  };
+}
+panelModunuUygula();
+
 
 /* ---------- görsel / QR okuma (foto) ---------- */
 function gorselYukle(dosya){

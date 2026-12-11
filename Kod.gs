@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.51
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.52
  * - Okuma (islem: 'liste') KİLİTSİZ çalışır: asla "Kilitleme zaman aşımı" vermez, 9.600+ satırı ~1-2 sn'de okur.
  * - Saf JS UTC+3 tarih dönüştürme (Utilities.formatDate darboğazı tamamen kaldırıldı).
  * - Yazma işlemlerinde tüm 9.600 satır yerine YALNIZCA değişen satırlar güncellenir (~0.3-1 sn).
@@ -71,13 +71,13 @@ function doGet() {
     const sifreVar = !!(props.getProperty('SIFRE') || '').trim();
     const ss = tabloAc(props);
     if (!ss) {
-      return jsonCevap({ ok: false, surum: 'v6.51', sifreTanimli: sifreVar, hata: 'E-Tablo bağlı değil.' });
+      return jsonCevap({ ok: false, surum: 'v6.52', sifreTanimli: sifreVar, hata: 'E-Tablo bağlı değil.' });
     }
     const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, false, ['BIDONID', 'DURUM']);
     const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, false, ['BIDONID', 'ISLEM']);
     return jsonCevap({
       ok: true,
-      surum: 'v6.51',
+      surum: 'v6.52',
       sifreTanimli: sifreVar,
       tabloAdi: ss.getName(),
       bidonSekmesi: bSh ? bSh.getName() : '(yok)',
