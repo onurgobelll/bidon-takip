@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.72 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.73 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.72 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.73 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.72 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.73 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2484,7 +2484,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.72 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.73 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -2816,7 +2816,8 @@ function ekle(id, tara, kamera){
   if(mevcut){                                            // bidon kamerada kaldıkça uyarma; gözden çıkıp tekrar gelirse "zaten okundu" de
     const e = mevcut.etiket;
     const eksikEtiket = e && (e.durum === 'yok' || (e.durum === 'tamam' && (!e.tarih || !e.urun)));
-    if(kamera && tmod === 'GIRIS' && akim && etiketOtoAcik() && eksikEtiket && !e.hata && (mevcut.deneme || 0) < 5 && simdi - (mevcut.sonDeneme || 0) > 450 && etiketKuyrugu.length < 3){
+    const kuyruktaVar = etiketKuyrugu.some(x => x.id === mevcut.id);
+    if(kamera && tmod === 'GIRIS' && akim && etiketOtoAcik() && eksikEtiket && !e.hata && !kuyruktaVar && e.durum !== 'okunuyor' && (mevcut.deneme || 0) < 5 && simdi - (mevcut.sonDeneme || 0) > 450 && etiketKuyrugu.length < 3){
       camBildir('info', 'Etiket tekrar okunuyor…', `Kamerayı etikete sabit tut (${(mevcut.deneme || 0) + 1}/5)`);
       etiketSiraEkle(mevcut); listeCizGuvenli();
     } else if(tara && ara > 4000) camBildir('info', '↺ ' + id, 'Zaten okundu, listede');
@@ -2948,16 +2949,31 @@ async function etiketIsle(){
           }
         } else if(okunanUrun && !okunanTarih){
           sonOkunanEtiket = { urun:okunanUrun, tarih:'', kisi:okunanKisi, mense:okunanMense };
-          o.etiket = { durum:'yok', urun:okunanUrun, mesaj:`${okunanUrun} okundu ama TARİH okunamadı — kamerayı etikete tekrar tut veya ✎ ile tarih yaz` };
-          camBildir('warn', '⚠ ' + o.id + ' · Tarih Okunamadı', okunanUrun + ' — Tarihi tekrar göster veya ✎ ile gir');
+          o.etiket = { durum:'yok', urun:okunanUrun, mesaj:`${okunanUrun} okundu ama TARİH okunamadı — tekrar deneniyor (${o.deneme || 1}/5)` };
+          camBildir('warn', '⚠ ' + o.id + ' · Tarih Okunamadı', okunanUrun + ` — Tekrar deneniyor (${o.deneme || 1}/5)`);
         } else {
-          o.etiket = { durum:'yok', mesaj:'etiket net okunamadı — kamerayı etikete tekrar tut veya ✎ ile yaz' };
-          camBildir('warn', '⚠ ' + o.id + ' · Etiket Okunamadı', 'Kamerayı etikete yarım saniye sabit tut');
+          o.etiket = { durum:'yok', mesaj:`etiket net okunamadı — tekrar deneniyor (${o.deneme || 1}/5)` };
+          camBildir('warn', '⚠ ' + o.id + ' · Etiket Okunamadı', `Kamerayı etikete sabit tut (${o.deneme || 1}/5)`);
         }
       }catch(e){
-        o.etiket = { durum:'yok', mesaj:e.message, hata:true };
+        const kritikHata = (OCR.durum === 'hata');
+        o.etiket = { durum:'yok', mesaj:e.message, hata:kritikHata };
       }
       it.kare = null; listeCizGuvenli();
+      // Kamera açıksa ve etiket hâlâ eksikse QR'ı tekrar görmeyi beklemeden otomatik yeni kare alıp tekrar dene (en fazla 5 deneme)
+      if(o.etiket && o.etiket.durum === 'yok' && !o.etiket.hata && akim && tmod === 'GIRIS' && etiketOtoAcik() && liste.includes(o) && (o.deneme || 1) < 5){
+        setTimeout(() => {
+          if(!akim || tmod !== 'GIRIS' || !etiketOtoAcik() || !liste.includes(o)) return;
+          if(!o.etiket || o.etiket.durum !== 'yok' || o.etiket.hata) return;
+          if(etiketKuyrugu.some(x => x.id === o.id)) return;
+          const v = $('video');
+          if(v && v.readyState >= 2 && v.videoWidth){
+            tamKareCiz(v);
+            camBildir('info', 'Etiket tekrar okunuyor…', `${o.id} · Kamerayı etikete sabit tut (${(o.deneme || 1) + 1}/5)`);
+            etiketSiraEkle(o);
+          }
+        }, 450);
+      }
     }
   } finally { aktifOkumaSayisi--; }
 }
@@ -2969,10 +2985,10 @@ function etiketSatiri(o){
   const e = o.etiket; if(!e || tmod !== 'GIRIS') return '';
   if(e.durum === 'bekliyor' || e.durum === 'okunuyor'){
     if(OCR.durum === 'yukleniyor') return '<small class="et-bekle">Etiket okuyucu yükleniyor, bekle…</small>';
-    return `<small class="et-bekle">Etiket ${e.durum === 'okunuyor' ? 'okunuyor' : 'sırada'}…${o.deneme > 1 ? ` (deneme ${o.deneme}/4)` : ''}</small>`;
+    return `<small class="et-bekle">Etiket ${e.durum === 'okunuyor' ? 'okunuyor' : 'sırada'}…${o.deneme > 1 ? ` (deneme ${o.deneme}/5)` : ''}</small>`;
   }
   if(e.durum === 'tamam'){ const t = [e.urun, e.tarih, e.kisi, e.mense].filter(Boolean).join(' · '); const iyi = e.guven === 'yuksek'; return `<small class="${iyi ? 'et-ok' : 'et-kontrol'}">${esc(t)}${iyi ? '' : ' (kontrol et)'}</small>`; }
-  return `<small class="et-yok">Etiket okunamadı${e.mesaj ? ' (' + esc(e.mesaj) + ')' : ''}${o.deneme > 1 ? ` · deneme ${o.deneme}/4` : ''}. Ortak bilgi kullanılır, ✎ ile yaz.</small>`;
+  return `<small class="et-yok">Etiket okunamadı${e.mesaj ? ' (' + esc(e.mesaj) + ')' : ''}${o.deneme > 1 ? ` · deneme ${o.deneme}/5` : ''}. Ortak bilgi kullanılır, ✎ ile yaz.</small>`;
 }
 function listeCiz(){
   listeKirli = false;
