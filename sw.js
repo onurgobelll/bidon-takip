@@ -1,9 +1,23 @@
-const CACHE = 'bidon-v6.37';
-const DOSYALAR = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'bidon-v6.41';
+const DOSYALAR = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-192-maskable.png',
+  './icon-512-maskable.png'
+];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(DOSYALAR)).catch(() => {}));
+  e.waitUntil(
+    caches.open(CACHE).then(c =>
+      Promise.allSettled(
+        DOSYALAR.map(u => c.add(u).catch(err => console.warn('SW onbellek atlandi:', u, err)))
+      )
+    )
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -23,10 +37,17 @@ self.addEventListener('fetch', e => {
       .then(r => {
         if (r && r.status === 200) {
           const kopya = r.clone();
-          caches.open(CACHE).then(c => c.put(e.request, kopya));
+          caches.open(CACHE).then(c => c.put(e.request, kopya)).catch(err => console.warn('SW put hatasi:', err));
         }
         return r;
       })
-      .catch(() => caches.match(e.request))
+      .catch(async () => {
+        const eslesen = await caches.match(e.request, { ignoreSearch: true });
+        if (eslesen) return eslesen;
+        if (e.request.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+        return Response.error();
+      })
   );
 });
