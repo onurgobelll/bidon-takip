@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.55
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.57
  * - Okuma (islem: 'liste') KİLİTSİZ çalışır: asla "Kilitleme zaman aşımı" vermez, 9.600+ satırı ~1-2 sn'de okur.
  * - Saf JS UTC+3 tarih dönüştürme (Utilities.formatDate darboğazı tamamen kaldırıldı).
  * - Yazma işlemlerinde tüm 9.600 satır yerine YALNIZCA değişen satırlar güncellenir (~0.3-1 sn).
@@ -66,7 +66,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonCevap({ ok: true, surum: 'v6.55' });
+  return jsonCevap({ ok: true, surum: 'v6.57' });
 }
 
 function tabloAc(props) {
@@ -403,6 +403,23 @@ function islemUygula(ss, g) {
   let yeni = 0;
   let islenen = 0;
 
+  const mevcutSeriSahibi = {};
+  const grupMaksSira = {};
+  for (let i = 0; i < mevcutRows.length; i++) {
+    const mId = mevcutRows[i][bm.id];
+    const mUrun = normAd(hucreStr(mevcutRows[i][bm.urun]));
+    const mTarih = hucreStr(mevcutRows[i][bm.tarih], 'dd.MM.yyyy').trim();
+    if (mTarih) {
+      mevcutSeriSahibi[mUrun + '|' + mTarih] = mId;
+      const sm = /^(\d{2}\.\d{2}\.\d{4})-(\d+)$/.exec(mTarih);
+      if (sm) {
+        const gk = mUrun + '|' + sm[1];
+        const sNum = parseInt(sm[2], 10);
+        if (!grupMaksSira[gk] || sNum > grupMaksSira[gk]) grupMaksSira[gk] = sNum;
+      }
+    }
+  }
+
   for (let i = 0; i < kayitlar.length; i++) {
     const k = kayitlar[i] || {};
     const id = String(k.id || '').trim();
@@ -447,9 +464,33 @@ function islemUygula(ss, g) {
     const hedefDurum = (tip === 'CIKIS') ? 'URETIMDE' : (tip === 'KULLANILDI') ? 'KULLANILDI' : 'SAHADA';
     let urun, tarih, kisi, mense, bolge;
 
+    let hamTarih = String(k.tarih || '').trim();
+    const hamUrunNorm = normAd(String(k.urun || (varMi ? hucreStr(b[bm.urun]) : '')));
+    const seriParca = /^(\d{2}\.\d{2}\.\d{4})(?:-(\d+))?$/.exec(hamTarih);
+    if (tip === 'GIRIS' && seriParca) {
+      const bazG = seriParca[1];
+      const gk = hamUrunNorm + '|' + bazG;
+      if (seriParca[2]) {
+        const sahip = mevcutSeriSahibi[hamUrunNorm + '|' + hamTarih];
+        if (sahip && sahip !== id) {
+          let siraAday = Math.max(parseInt(seriParca[2], 10) + 1, (grupMaksSira[gk] || 0) + 1);
+          while (mevcutSeriSahibi[hamUrunNorm + '|' + bazG + '-' + ('000' + siraAday).slice(-3)]) {
+            siraAday++;
+          }
+          hamTarih = bazG + '-' + ('000' + siraAday).slice(-3);
+        }
+      }
+      const sm2 = /^(\d{2}\.\d{2}\.\d{4})-(\d+)$/.exec(hamTarih);
+      if (sm2) {
+        const n2 = parseInt(sm2[2], 10);
+        if (!grupMaksSira[gk] || n2 > grupMaksSira[gk]) grupMaksSira[gk] = n2;
+      }
+      mevcutSeriSahibi[hamUrunNorm + '|' + hamTarih] = id;
+    }
+
     if (!varMi) {
       urun = String(k.urun || '');
-      tarih = String(k.tarih || '');
+      tarih = hamTarih;
       kisi = String(k.kisi || '');
       mense = String(k.mense || '');
       bolge = yeniBolge;
@@ -469,7 +510,7 @@ function islemUygula(ss, g) {
       while (b.length < bInfo.cols) b.push('');
       if (tip === 'GIRIS') {
         if (k.urun) b[bm.urun] = String(k.urun);
-        if (k.tarih) b[bm.tarih] = String(k.tarih);
+        if (hamTarih) b[bm.tarih] = hamTarih;
         if (k.kisi) b[bm.kisi] = String(k.kisi);
         if (k.mense) b[bm.mense] = String(k.mense);
       }

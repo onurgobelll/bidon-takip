@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.55 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.57 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.55 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.57 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.55 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.57 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1096,14 +1096,16 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
     x.translate(cw/2, ch/2); x.rotate(-(c.aci + aciEk)*Math.PI/180); x.scale(k/sc, k/sc); x.translate(-c.cx*sc, -c.cy*sc);
     x.drawImage(img, 0, 0);
     x.setTransform(1,0,0,1,0,0);
-    const d = x.getImageData(0,0,cw,ch), p = d.data, hist = new Uint32Array(256);
-    for(let i=0;i<p.length;i+=4){ const g=(p[i]*0.3+p[i+1]*0.59+p[i+2]*0.11)|0; p[i]=g; hist[g]++; }
-    const n=cw*ch; let a=0, lo=0, hi=255, acc=0;
-    for(let i=0;i<256;i++){ acc+=hist[i]; if(acc>n*0.02){lo=i;break;} }
-    acc=0; for(let i=255;i>=0;i--){ acc+=hist[i]; if(acc>n*0.15){hi=i;break;} }   // beyaz zemin üst yüzde
-    const rng=Math.max(40,hi-lo);
-    for(let i=0;i<p.length;i+=4){ let v=((p[i]-lo)*255/rng); v=v<0?0:v>255?255:v; p[i]=p[i+1]=p[i+2]=v; p[i+3]=255; }
-    x.putImageData(d,0,0);
+    if(hedefW > 400){
+      const d = x.getImageData(0,0,cw,ch), p = d.data, hist = new Uint32Array(256);
+      for(let i=0;i<p.length;i+=4){ const g=(p[i]*0.3+p[i+1]*0.59+p[i+2]*0.11)|0; p[i]=g; hist[g]++; }
+      const n=cw*ch; let lo=0, hi=255, acc=0;
+      for(let i=0;i<256;i++){ acc+=hist[i]; if(acc>n*0.02){lo=i;break;} }
+      acc=0; for(let i=255;i>=0;i--){ acc+=hist[i]; if(acc>n*0.15){hi=i;break;} }
+      const rng=Math.max(40,hi-lo);
+      for(let i=0;i<p.length;i+=4){ let v=((p[i]-lo)*255/rng); v=v<0?0:v>255?255:v; p[i]=p[i+1]=p[i+2]=v; p[i+3]=255; }
+      x.putImageData(d,0,0);
+    }
     return cv;
   }
 
@@ -1275,17 +1277,18 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       return kutu.karar(false);
     };
     const tum=[];
-    const esikler = o.hizli ? [[185,1],[155,1]] : [[185,1],[185,3],[160,1],[135,1]];
+    const maksAday = o.hizli ? 1 : o.maxAday;
+    const esikler = o.hizli ? [[175,1]] : [[185,1],[185,3],[160,1],[135,1]];
     for(const [esik,er] of esikler){
       for(const c of adaylar(rgba,aw,ah,esik,er)){
         if(tum.some(t=>Math.abs(t.cx-c.cx)<c.lw*0.4 && Math.abs(t.cy-c.cy)<c.lh*0.4)) continue;
-        if(tum.length>=o.maxAday) break;
+        if(tum.length>=maksAday) break;
         tum.push(c);
         const cv = kirp(img, sc, c, 0, o.genislik);
         const psmler = o.hizli ? ['6'] : ['6','11'];
         for(const psm of psmler){ const k = await dene(cv, psm, {aday:tum.length, ek:0}); if(k) return Object.assign(k,{okumaSayisi:ocrSay}); }
       }
-      if(tum.length>=o.maxAday) break;
+      if(tum.length>=maksAday) break;
     }
     if(!o.hizli){
       for(const ek of [90,-90,180,-12,12]){
@@ -1721,25 +1724,43 @@ function mevcutEnBuyukSeriSira(bazTarih, haricIdSet, urun){
   return maks;
 }
 function seriNoOtomatikDoldur(kayitlar){
-  // Her ürün + tarih ikilisi kendi içinde 001, 002, 003 diye ayrı sayar
   const guncellenenIdler = new Set(kayitlar.map(k => String(k.id)));
   const sayacHarita = {};
-  return kayitlar.map((k, idx) => {
+  const kullanilanSeriler = new Set();
+  (DB.bidonlar || []).forEach(b => {
+    if(guncellenenIdler.has(String(b.id))) return;
+    const uN = urunNorm(b.urun);
+    const tStr = String(b.tarih || '').trim();
+    if(tStr) kullanilanSeriler.add(`${uN}|${tStr}`);
+  });
+  return kayitlar.map((k) => {
     const ham = (k.tarih || '').trim();
     if(!ham) return k;
     const c = seriNoCoz(ham);
     if(!c) return k;
-    if(c.sira !== null && kayitlar.length === 1){
-      return Object.assign({}, k, { tarih: c.tam });
-    }
     const uNorm = urunNorm(k.urun);
     const anahtar = `${uNorm}|${c.bazTarih}`;
+    if(c.sira !== null && kayitlar.length === 1){
+      const adayTam = c.tam;
+      if(!kullanilanSeriler.has(`${uNorm}|${adayTam}`)){
+        kullanilanSeriler.add(`${uNorm}|${adayTam}`);
+        return Object.assign({}, k, { tarih: adayTam });
+      }
+    }
     if(sayacHarita[anahtar] === undefined){
       sayacHarita[anahtar] = (c.sira !== null) ? (c.sira - 1) : mevcutEnBuyukSeriSira(c.bazTarih, guncellenenIdler, uNorm);
     }
-    sayacHarita[anahtar]++;
-    const yeniSeriNo = `${c.bazTarih}-${String(sayacHarita[anahtar]).padStart(3, '0')}`;
-    return Object.assign({}, k, { tarih: yeniSeriNo });
+    let yeniSeriNo = '';
+    for(let adim = 0; adim < 2000; adim++){
+      sayacHarita[anahtar]++;
+      const aday = `${c.bazTarih}-${String(sayacHarita[anahtar]).padStart(3, '0')}`;
+      if(!kullanilanSeriler.has(`${uNorm}|${aday}`)){
+        yeniSeriNo = aday;
+        kullanilanSeriler.add(`${uNorm}|${aday}`);
+        break;
+      }
+    }
+    return Object.assign({}, k, { tarih: yeniSeriNo || `${c.bazTarih}-${String(sayacHarita[anahtar]).padStart(3, '0')}` });
   });
 }
 function isoToTR(i){ const [y,m,d] = i.split('-'); return `${d}.${m}.${y}`; }
@@ -2055,7 +2076,10 @@ async function kuyrukGonder(){
   else if(!kuyruk().length && Date.now() - sonSunucuSenkron > 60000) sunucuSessizCek();
 }
 window.addEventListener('online', () => { kuyrukGonder(); yukle(); });
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ kuyrukGonder(); } });
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden){ kuyrukGonder(); }
+  else if(kuyruk().length && baglantiHazir() && navigator.onLine){ try{ kuyrukGonder(); }catch(e){} }
+});
 setInterval(kuyrukGonder, 15000);
 $('kuyrukBanner').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -2100,7 +2124,10 @@ let _dbT = null, _uiT = null, _kgT = null;
 function yerelDbYazGec(){ clearTimeout(_dbT); _dbT = setTimeout(() => { _dbT = null; yerelDbYaz(DB); }, 1500); }
 function yenileUIGec(){ clearTimeout(_uiT); _uiT = setTimeout(yenileUI, 200); }
 function kuyrukGonderGec(){ if(_kgT) return; _kgT = setTimeout(() => { _kgT = null; kuyrukGonder(); }, 800); }
-window.addEventListener('pagehide', () => { if(_dbT){ clearTimeout(_dbT); _dbT = null; try{ yerelDbYaz(DB); }catch(e){} } });
+window.addEventListener('pagehide', () => {
+  if(_dbT || _dbBekliyor){ clearTimeout(_dbT); _dbT = null; _dbBekliyor = false; try{ yerelDbYaz(DB); }catch(e){} }
+  if(kuyruk().length && baglantiHazir() && navigator.onLine){ try{ kuyrukGonder(); }catch(e){} }
+});
 function kuyrukBirlestir(k){
   const t = k[0];
   if(!t || t.deneme || t.hata || t.islem !== 'islem') return;
@@ -2356,7 +2383,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.55 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.57 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -2780,7 +2807,7 @@ async function etiketIsle(){
       o.etiket = { durum:'okunuyor' }; listeCizGuvenli();
       try{
         const jpg = AYAR.okuma === 'ai' ? it.kare.toDataURL('image/jpeg', 0.80) : '';
-        const res = (await zamanAsimi(etiketOku(it.kare, jpg, { maxOcr: 2, maxAday: 2, genislik: SAHA() ? 380 : 440, hizli: true, iptal: () => !liste.includes(o) }), SAHA() ? 12000 : 5000, 'zaman aşımı')).veri;
+        const res = (await zamanAsimi(etiketOku(it.kare, jpg, { maxOcr: 2, maxAday: 2, genislik: SAHA() ? 340 : 400, hizli: true, iptal: () => !liste.includes(o) }), SAHA() ? 12000 : 5000, 'zaman aşımı')).veri;
         const elle = elleOrtakEtiket() || {};
         const okunanTarih = (res && res.tarih) ? res.tarih : (elle.tarih || '');
         const okunanUrun = (res && res.urun) ? urunNorm(res.urun) : (elle.urun || (okunanTarih && sonOkunanEtiket ? sonOkunanEtiket.urun : ''));
@@ -3116,11 +3143,7 @@ $('tKaydet').onclick = async () => {
     const atl = new Map((s.atlanan || []).map(a => [String(a.id), a.neden]));
     liste = liste.filter(o => atl.has(o.id) || o.tur === 'kayitsiz').map(o => atl.has(o.id) ? { ...o, tur:'uyari', mesaj:atl.get(o.id) } : o);
     let msg = `${s.islenen} bidon için ${ISLEM_AD[tmod].toLocaleLowerCase('tr-TR')} kaydedildi.`;
-    if(s.beklemede){
-      msg += s.sunucuNotu
-        ? ` Cihaza ve kuyruğa alındı (Sunucu yoğun/kilitli: ${s.sunucuNotu} — kuyruktan otomatik gönderilecek).`
-        : ' Kuyruğa alındı: bağlanınca otomatik gönderilecek.';
-    }
+    msg += ' Cihaza kaydedildi, sunucuya arka planda gönderiliyor.';
     if(atl.size) msg += ` ${atl.size} bidon atlandı (listede, nedeni yazıyor).`;
     mesaj('tDurum', msg, (atl.size || s.beklemede) ? 'uyari' : 'bilgi');
     if($('camWrap') && !$('camWrap').classList.contains('gizle')) camBildir(atl.size ? 'warn' : 'ok', '✓ Kaydedildi: ' + s.islenen + ' bidon', atl.size ? atl.size + ' atlandı' : 'Kamera açık, devam edebilirsin');
