@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.70 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.72 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.70 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.72 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.70 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.72 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1181,9 +1181,12 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
     for(let i=0;i<satirlar.length;i++){
       const s = satirlar[i].replace(/[OoDQ]/g,'0').replace(/[Il|!\]]/g,'1');
       // Gün ve ay mutlaka 2 haneli olmalı (örn. 13.09.2026); baştaki '1' silinip '3.09.2026' okunursa '03.09.2026' uydurma!
-      const m = /(?:^|\D)(\d{2})\D{1,3}(\d{2})\D{1,3}(\d{4})(?!\d)/.exec(s) || /(\d{2})(\d{2})(\d{4})/.exec(s.replace(/\D/g,'').length===8?s.replace(/\D/g,''):'');
-      if(m){ let yy=m[3]; 
-             const d=tarihDuzelt(+m[1],+m[2],+yy,yil0); if(d){ ti=i; T=d; break; } }
+      let m = /(?:^|\D)(\d{2})\D{1,3}(\d{2})\D{1,3}(\d{4})(?!\d)/.exec(s) || /(\d{2})(\d{2})(\d{4})/.exec(s.replace(/\D/g,'').length===8?s.replace(/\D/g,''):'');
+      if(!m){
+        const m2 = /(?:^|\D)(\d{2})[.\/-](\d{2})[.\/-](\d{2})(?!\d)/.exec(s);
+        if(m2) m = [m2[0], m2[1], m2[2], '20' + m2[3]];
+      }
+      if(m){ const d=tarihDuzelt(+m[1],+m[2],+m[3],yil0); if(d){ ti=i; T=d; break; } }
     }
     // ürün: tek satır + ardışık 2 satır birleşimi (örn. "ÇORUM ÇUBUK" + "SALATALIK NO:2")
     let pi=-1, pu='', ps=0;
@@ -2481,7 +2484,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.70 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.72 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -3134,7 +3137,16 @@ window.addEventListener('deviceorientation', e => {
     if(asagi) camBildir('info', '🔋 Pil Koruma Modu', 'Telefon aşağı eğildi, tarama yavaşlatıldı');
   }
 });
-function tamKareCiz(v){                                  // her turda videodan TEK net kare al: QR ve etiket yazısı bozulmadan okunsun
+let hizliQrCv = null;
+function hizliQrKareAl(v){
+  hizliQrCv = hizliQrCv || document.createElement('canvas');
+  const o = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+  hizliQrCv.width = Math.round(v.videoWidth * o);
+  hizliQrCv.height = Math.round(v.videoHeight * o);
+  hizliQrCv.getContext('2d').drawImage(v, 0, 0, hizliQrCv.width, hizliQrCv.height);
+  return hizliQrCv;
+}
+function tamKareCiz(v){                                  // QR yakalandığında etiket OCR için yüksek netlikte kare al
   tamCv = tamCv || document.createElement('canvas');
   const o = Math.min(1, (SAHA() ? 960 : 1280) / Math.max(v.videoWidth, v.videoHeight));
   tamCv.width = Math.round(v.videoWidth * o); tamCv.height = Math.round(v.videoHeight * o);
@@ -3145,7 +3157,7 @@ function tamKareCiz(v){                                  // her turda videodan T
   return tamCv;
 }
 let sonQrKutular = {};
-function jsqrKare(v, maks){                              // yedek okuyucu: kare başına en fazla 2 QR (ilk bulunanı silip yeniden tara)
+function jsqrKare(v, maks){                              // hızlı QR okuyucu: kare başına en fazla 2 QR
   const o = Math.min(1, maks / v.width);
   cv.width = Math.round(v.width * o); cv.height = Math.round(v.height * o);
   cx.drawImage(v, 0, 0, cv.width, cv.height);
@@ -3168,25 +3180,31 @@ async function tara(){
   const v = $('video');
   try{
     if(v.readyState >= 2 && v.videoWidth){
-      const kare = tamKareCiz(v);
+      const qrKare = hizliQrKareAl(v);
       let kodlar = [];
       if(bd){
-        const bulunanlar = await bd.detect(kare);
+        const bulunanlar = await bd.detect(qrKare);
         kodlar = bulunanlar.map(x => {
           const temiz = idTemizle(x.rawValue);
-          if(temiz && x.boundingBox) sonQrKutular[temiz] = { x: x.boundingBox.x, y: x.boundingBox.y, w: x.boundingBox.width, h: x.boundingBox.height };
+          if(temiz && x.boundingBox){
+            const sx = v.videoWidth / qrKare.width, sy = v.videoHeight / qrKare.height;
+            sonQrKutular[temiz] = { x: x.boundingBox.x * sx, y: x.boundingBox.y * sy, w: x.boundingBox.width * sx, h: x.boundingBox.height * sy };
+          }
           return x.rawValue;
         });
       } else {
-        kodlar = jsqrKare(kare, 800);
-        if(!kodlar.length && (++taraSay % 2 === 0)) kodlar = jsqrKare(kare, 1024);
+        kodlar = jsqrKare(qrKare, 560);
+        if(!kodlar.length && (++taraSay % 3 === 0)) kodlar = jsqrKare(qrKare, 640);
       }
       const idler = [...new Set(kodlar.map(idTemizle).filter(Boolean))];
-      const bidonlar = idler.filter(bidonKodu);
-      (bidonlar.length ? bidonlar : idler).forEach(k => ekle(k, true, true));         // aynı karede bidon QR'ı varsa bölge kodu yok sayılır (bidondaki eski bölge etiketi)
+      if(idler.length){
+        tamKareCiz(v);
+        const bidonlar = idler.filter(bidonKodu);
+        (bidonlar.length ? bidonlar : idler).forEach(k => ekle(k, true, true));
+      }
     }
   }catch(e){ console.warn(e); }
-  if(akim) setTimeout(tara, cihazEgilimli ? 850 : 140);
+  if(akim) setTimeout(tara, cihazEgilimli ? 420 : 90);
 }
 async function qrHepsi(img){
   const c = kanvas(img, 2000);

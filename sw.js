@@ -1,4 +1,4 @@
-const CACHE = 'bidon-v6.70';
+const CACHE = 'bidon-v6.72';
 const DOSYALAR = [
   './',
   './index.html',
