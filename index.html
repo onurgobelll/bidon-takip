@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.50 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.51 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.50 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.51 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2063,7 +2063,7 @@ async function islemYap(tip, kayitlar, parti, istekId, neden){
       s = await gonder(g);
     }catch(ilkHata){
       if(ilkHata && !ilkHata.ag && /kilit|lock/i.test(String(ilkHata.message || ''))){
-        await new Promise(res => setTimeout(res, 2200));
+        await new Promise(res => setTimeout(res, 1500));
         s = await gonder(g);
       } else {
         throw ilkHata;
@@ -2076,23 +2076,23 @@ async function islemYap(tip, kayitlar, parti, istekId, neden){
     sonSunucuSenkron = Date.now();
     yerelDbYaz(DB);
     yenileUI();
-    // Arka planda diğer cihazların eşzamanlı kayıtlarını birleştirmek için sessiz senkron yap
-    setTimeout(() => { sunucuSessizCek(); }, 3000);
     return s;
   }catch(e){
-    if(!e.ag) throw e;
     const k = kuyruk();
-    if(k.reduce((a, x) => a + x.kayitlar.length, 0) + damgaliKayitlar.length > 500) throw new Error('Bekleyen işlem 500 bidonu aştı. İnternet gelene kadar yeni işlem alınmıyor; "Şimdi gönder"i dene.');
+    if(k.reduce((a, x) => a + x.kayitlar.length, 0) + damgaliKayitlar.length > 500){
+      throw new Error('Bekleyen işlem 500 bidonu aştı. Önce "Şimdi gönder" ile kuyruğu boşaltın.');
+    }
     if(!k.some(x => x.istekId === idKod)){
       g.yerelUygulandi = true;
-      k.push(g); kuyrukYaz(k);
-      if(tip === 'GIRIS' || tip === 'IADE') kullanimKilidiKaldir(damgaliKayitlar.map(k => k.id));
-      const s = uygula(DB, tip, damgaliKayitlar, g.parti, g.operator, g.neden);
-      yerelDbYaz(DB);
-      yenileUI();
-      return { ...s, beklemede:true };
+      g.hata = e && e.message ? e.message : '';
+      k.push(g);
+      kuyrukYaz(k);
     }
-    return { ok:true, islenen:damgaliKayitlar.length, yeni:0, atlanan:[], beklemede:true };
+    if(tip === 'GIRIS' || tip === 'IADE') kullanimKilidiKaldir(damgaliKayitlar.map(k => k.id));
+    const s = uygula(DB, tip, damgaliKayitlar, g.parti, g.operator, g.neden);
+    yerelDbYaz(DB);
+    yenileUI();
+    return Object.assign({}, s, { beklemede:true, sunucuNotu: e && e.message ? e.message : '' });
   }
 }
 async function yukle(){
@@ -2438,7 +2438,11 @@ $('kaydet').onclick = async () => {
     localStorage.setItem('bt_sonbolge', kayit.bolge);
     if(!s.beklemede) girisBekleyen = null;            // kuyruğa girdiyse numara kalır: aynı kayıt tekrar basılırsa sunucu bir kez yazar
     if(s.atlanan && s.atlanan.length) mesaj('durum', `${s.atlanan[0].id}: ${s.atlanan[0].neden}`, 'uyari');
-    else { formKapat(); mesaj('durum', s.beklemede ? `Kaydedildi, internet gelince gönderilecek: ${id}` : 'Giriş yapıldı: ' + id, s.beklemede ? 'uyari' : 'bilgi'); }
+    else {
+      formKapat();
+      const notEk = (s.beklemede && s.sunucuNotu) ? ` (Kuyruğa alındı — ${s.sunucuNotu})` : (s.beklemede ? ' (Kuyruğa alındı, gönderilecek)' : '');
+      mesaj('durum', `Giriş kaydedildi: ${id}${notEk}`, s.beklemede ? 'uyari' : 'bilgi');
+    }
   }catch(err){ mesaj('durum', err.message, 'hata'); }
   $('kaydet').disabled = false;
 };
@@ -2997,7 +3001,11 @@ $('tKaydet').onclick = async () => {
     const atl = new Map((s.atlanan || []).map(a => [String(a.id), a.neden]));
     liste = liste.filter(o => atl.has(o.id) || o.tur === 'kayitsiz').map(o => atl.has(o.id) ? { ...o, tur:'uyari', mesaj:atl.get(o.id) } : o);
     let msg = `${s.islenen} bidon için ${ISLEM_AD[tmod].toLocaleLowerCase('tr-TR')} kaydedildi.`;
-    if(s.beklemede) msg += ' İnternet yok: bağlanınca otomatik gönderilecek.';
+    if(s.beklemede){
+      msg += s.sunucuNotu
+        ? ` Cihaza ve kuyruğa alındı (Sunucu yoğun/kilitli: ${s.sunucuNotu} — kuyruktan otomatik gönderilecek).`
+        : ' Kuyruğa alındı: bağlanınca otomatik gönderilecek.';
+    }
     if(atl.size) msg += ` ${atl.size} bidon atlandı (listede, nedeni yazıyor).`;
     mesaj('tDurum', msg, (atl.size || s.beklemede) ? 'uyari' : 'bilgi');
     if($('camWrap') && !$('camWrap').classList.contains('gizle')) camBildir(atl.size ? 'warn' : 'ok', '✓ Kaydedildi: ' + s.islenen + ' bidon', atl.size ? atl.size + ' atlandı' : 'Kamera açık, devam edebilirsin');
