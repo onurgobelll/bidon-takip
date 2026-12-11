@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.47 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.50 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.47 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.50 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2183,7 +2183,7 @@ function ocrDurumGuncelle(){
 }
 async function yeniTessWorker(){
   const w = await Tesseract.createWorker('tur', 1, {
-    langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/tur@1.0.0/4.0.0_best_int'
+    langPath: 'https://tessdata.projectnaptha.com/4.0.0_best_int'
   });
   await w.setParameters({ tessedit_pageseg_mode: '6' });
   w.__psm = '6';
@@ -2193,11 +2193,20 @@ async function tessHazir(){
   if(tessWorker) return tessWorker;
   if(!tessYukleniyor) tessYukleniyor = (async () => {
     OCR.durum = 'yukleniyor'; OCR.hata = ''; ocrDurumGuncelle();
-    if(!window.Tesseract) await zamanAsimi(scriptYukle('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'), 25000, 'indirme çok yavaş ya da internet yok');
+    if(!window.Tesseract){
+      try{
+        await zamanAsimi(scriptYukle('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'), 18000, 'jsdelivr zaman asimi');
+      }catch(e1){
+        await zamanAsimi(scriptYukle('https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js'), 20000, 'unpkg zaman asimi');
+      }
+    }
     mesaj('durum', 'Etiket okuyucu hazırlanıyor (ilk seferde yaklaşık 5 MB iner)…');
     tessWorker = await zamanAsimi(yeniTessWorker(), 35000, 'hazırlanamadı (zaman aşımı), interneti kontrol et');
-    // İkinci okuyucuyu arka planda sessizce hazırla (varsa hızlandırır, yoksa hata fırlatmaz)
-    yeniTessWorker().then(w2 => { tessWorker2 = w2; }).catch(e => console.warn(e));
+    const cekirdek = (navigator && navigator.hardwareConcurrency) ? navigator.hardwareConcurrency : 4;
+    const bellek = (navigator && navigator.deviceMemory) ? navigator.deviceMemory : 4;
+    if (cekirdek >= 6 && bellek >= 4) {
+      yeniTessWorker().then(w2 => { tessWorker2 = w2; }).catch(e => console.warn(e));
+    }
     if(($('durum').textContent || '').includes('hazırlanıyor')) mesaj('durum', '');
     OCR.durum = 'hazir'; ocrDurumGuncelle();
     return tessWorker;
@@ -2615,41 +2624,31 @@ function elleOrtakEtiket(){
 }
 async function etiketSiraEkle(o){
   o.deneme = (o.deneme || 0) + 1; o.sonDeneme = Date.now();
-  const kareIlk = videoKaresi(o.id);                      // 1. kare: QR maskelenmiş anlık kare
+  const kare = videoKaresi(o.id);
   if(!liste.includes(o)) return;
   const sabitParti = elleOrtakEtiket();
   if(seriModAcik() && sabitParti && sabitParti.urun && sabitParti.tarih){
     o.etiket = Object.assign({}, sabitParti, { gecici:false });
     listeCizGuvenli(); return;
   }
-  o.etiket = { durum:'okunuyor' };
-  listeCizGuvenli();
-  // Çok kısa (80ms) odak sabitleme: elin durduğu net kareyi yakala ama kullanıcıyı hiç bekletme!
-  let kareNet = null;
-  if(akim && o.deneme === 1){
-    await new Promise(res => setTimeout(res, 80));
-    if(!liste.includes(o)) return;
-    kareNet = videoKaresi(o.id);
-  }
-  if(o.deneme >= 2){ const y = await yuksekCozunurluk(o.id).catch(() => null); if(y) kareNet = y; }
-  const anaKare = kareNet || kareIlk;
-  if(!anaKare){
+  if(!kare){
     o.etiket = { durum:'yok', mesaj:'kamera karesi alınamadı' };
     listeCizGuvenli(); return;
   }
-  while(etiketKuyrugu.length >= 8){
+  o.etiket = { durum:'okunuyor' };
+  listeCizGuvenli();
+  while(etiketKuyrugu.length >= 6){
     const eski = etiketKuyrugu.shift();
     const eskiO = liste.find(x => x.id === eski.id);
     if(eskiO && (!eskiO.etiket || eskiO.etiket.durum === 'bekliyor' || eskiO.etiket.durum === 'okunuyor')){
       eskiO.etiket = { durum:'yok', mesaj:'hızlı geçildi — tekrar okut veya ✎ ile yaz' };
     }
   }
-  etiketKuyrugu.push({ id:o.id, kare:anaKare, yedekKare: (kareNet && kareIlk) ? kareIlk : null });
+  etiketKuyrugu.push({ id:o.id, kare:kare });
   etiketIsle();
 }
 async function etiketIsle(){
-  const maksParalel = tessWorker2 ? 2 : 1;
-  if(aktifOkumaSayisi >= maksParalel) return;
+  if(aktifOkumaSayisi >= 1) return;
   aktifOkumaSayisi++;
   try{
     while(etiketKuyrugu.length){
@@ -2657,35 +2656,20 @@ async function etiketIsle(){
       if(!o) continue;
       if(OCR.durum === 'hata' && Date.now() - (OCR.sonHata || 0) < 15000){
         o.etiket = { durum:'yok', mesaj:'okuyucu yüklenemedi', hata:true };
-        it.kare = null; it.yedekKare = null; listeCizGuvenli(); continue;
+        it.kare = null; listeCizGuvenli(); continue;
       }
       o.etiket = { durum:'okunuyor' }; listeCizGuvenli();
       try{
         const jpg = AYAR.okuma === 'ai' ? it.kare.toDataURL('image/jpeg', 0.80) : '';
-        // v6.8: Çift aşamalı akıllı deneme (1. hızlı maskeli kare, 2. yedek net kare, 3. tam çözünürlük acil deneme)
-        let r = null;
-        for(let denemeIdx = 0; denemeIdx < 2; denemeIdx++){
-          const hedefKare = (denemeIdx === 0) ? it.kare : it.yedekKare;
-          if(!hedefKare) continue;
-          try{
-            const res = (await zamanAsimi(etiketOku(hedefKare, jpg, { maxOcr: denemeIdx === 0 ? 2 : 3, maxAday: denemeIdx === 0 ? 2 : 3, genislik: denemeIdx === 0 ? 440 : 500, hizli: true, iptal: () => !liste.includes(o) }), 4000, 'zaman aşımı')).veri;
-            if(res && (res.urun || res.tarih) && res.etiket !== 'yok'){
-              r = res;
-              if(r.urun && r.tarih) break; // Hem ürün hem tarih bulunduysa döngüden çık
-            }
-          }catch(err){ console.warn(err); }
-        }
+        const res = (await zamanAsimi(etiketOku(it.kare, jpg, { maxOcr: 2, maxAday: 2, genislik: 440, hizli: true, iptal: () => !liste.includes(o) }), 5000, 'zaman aşımı')).veri;
         const elle = elleOrtakEtiket() || {};
-        // DİKKAT: Normal modda tarih ASLA önceki bidondan (`sonOkunanEtiket.tarih`) kopyalanmaz! Sadece bu bidonun kendi okunan tarihi (`r.tarih`) veya elle girilen ortak tarih (`elle.tarih`) kullanılır.
-        const okunanTarih = (r && r.tarih) ? r.tarih : (elle.tarih || '');
-        // Ürün ise: Bu bidonda ürün okunduysa onu al; sadece tarih okunduysa (örn. 05.11.2026 okundu ama üstteki LAHANA yazısı parladıysa) aktif ürünü (`sonOkunanEtiket.urun`) tamamla.
-        const okunanUrun = (r && r.urun) ? urunNorm(r.urun) : (elle.urun || (okunanTarih && sonOkunanEtiket ? sonOkunanEtiket.urun : ''));
-        const urunDegisti = (r && r.urun && sonOkunanEtiket && sonOkunanEtiket.urun && urunNorm(r.urun) !== sonOkunanEtiket.urun);
-        const okunanKisi = (r && trBuyuk(r.kisi)) || elle.kisi || '';
-        const okunanMense = (r && trBuyuk(r.mense)) || elle.mense || '';
+        const okunanTarih = (res && res.tarih) ? res.tarih : (elle.tarih || '');
+        const okunanUrun = (res && res.urun) ? urunNorm(res.urun) : (elle.urun || (okunanTarih && sonOkunanEtiket ? sonOkunanEtiket.urun : ''));
+        const okunanKisi = (res && trBuyuk(res.kisi)) || elle.kisi || '';
+        const okunanMense = (res && trBuyuk(res.mense)) || elle.mense || '';
 
         if(okunanUrun && okunanTarih){
-          const tamOkuma = !!(r && r.urun && r.tarih);
+          const tamOkuma = !!(res && res.urun && res.tarih);
           o.etiket = {
             durum:'tamam',
             gecici:false,
@@ -2694,12 +2678,12 @@ async function etiketIsle(){
             kisi:okunanKisi,
             mense:okunanMense,
             guven: tamOkuma ? 'yuksek' : 'dusuk',
-            ilkUrun:trBuyuk((r && r.urun) || okunanUrun),
+            ilkUrun:trBuyuk((res && res.urun) || okunanUrun),
             ilkKisi:okunanKisi,
             ilkMense:okunanMense
           };
           sonOkunanEtiket = Object.assign({}, o.etiket);
-          bipEtiket(); // Etiket + Tarih doğrulandığında çift onay bipi çal!
+          bipEtiket();
           camBildir('ok', '✓ ' + o.id + ' · ' + o.etiket.tarih, [o.etiket.urun, o.etiket.kisi, o.etiket.mense].filter(Boolean).join(' · '));
           if(seriModAcik()){
             $('cUrun').value = okunanUrun; $('cTarih').value = okunanTarih;
@@ -2709,7 +2693,6 @@ async function etiketIsle(){
             camBildir('ok', '🚀 Seri Parti Sabitlendi', `${o.etiket.urun} · ${o.etiket.tarih} tüm partiye uygulanacak`);
           }
         } else if(okunanUrun && !okunanTarih){
-          // Ürün okundu ama tarih okunamadıysa eski tarihi (04.11.2026) ASLA yapıştırma! Kullanıcıyı uyar.
           sonOkunanEtiket = { urun:okunanUrun, tarih:'', kisi:okunanKisi, mense:okunanMense };
           o.etiket = { durum:'yok', urun:okunanUrun, mesaj:`${okunanUrun} okundu ama TARİH okunamadı — kamerayı etikete tekrar tut veya ✎ ile tarih yaz` };
           camBildir('warn', '⚠ ' + o.id + ' · Tarih Okunamadı', okunanUrun + ' — Tarihi tekrar göster veya ✎ ile gir');
@@ -2720,7 +2703,7 @@ async function etiketIsle(){
       }catch(e){
         o.etiket = { durum:'yok', mesaj:e.message, hata:true };
       }
-      it.kare = null; it.yedekKare = null; listeCizGuvenli();
+      it.kare = null; listeCizGuvenli();
     }
   } finally { aktifOkumaSayisi--; }
 }
@@ -2902,8 +2885,7 @@ window.addEventListener('deviceorientation', e => {
 });
 function tamKareCiz(v){                                  // her turda videodan TEK sabit kare al: QR de etiket de bu kareden okunur
   tamCv = tamCv || document.createElement('canvas');
-  const maksBoyut = (tmod === 'GIRIS' && etiketOtoAcik()) ? 1024 : 800;
-  const o = Math.min(1, maksBoyut / Math.max(v.videoWidth, v.videoHeight));
+  const o = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
   tamCv.width = Math.round(v.videoWidth * o); tamCv.height = Math.round(v.videoHeight * o);
   tamCv.getContext('2d').drawImage(v, 0, 0, tamCv.width, tamCv.height);
   return tamCv;
