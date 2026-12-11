@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.52
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.53
  * - Okuma (islem: 'liste') KİLİTSİZ çalışır: asla "Kilitleme zaman aşımı" vermez, 9.600+ satırı ~1-2 sn'de okur.
  * - Saf JS UTC+3 tarih dönüştürme (Utilities.formatDate darboğazı tamamen kaldırıldı).
  * - Yazma işlemlerinde tüm 9.600 satır yerine YALNIZCA değişen satırlar güncellenir (~0.3-1 sn).
@@ -36,7 +36,7 @@ function doPost(e) {
       if (!ss) {
         return jsonCevap({ ok: false, hata: 'Google E-Tablo bulunamadı. Apps Script projesini E-Tablo içinden (Uzantılar > Apps Script) açın veya Script Properties içine SHEET_ID ekleyin.' });
       }
-      return jsonCevap(listeGetir(ss));
+      return jsonCevap(listeGetir(ss, g));
     }
 
     // YAZMA (islem, qrbasim): Yalnızca yazma anında kısa kilit alır
@@ -66,28 +66,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const sifreVar = !!(props.getProperty('SIFRE') || '').trim();
-    const ss = tabloAc(props);
-    if (!ss) {
-      return jsonCevap({ ok: false, surum: 'v6.52', sifreTanimli: sifreVar, hata: 'E-Tablo bağlı değil.' });
-    }
-    const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, false, ['BIDONID', 'DURUM']);
-    const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, false, ['BIDONID', 'ISLEM']);
-    return jsonCevap({
-      ok: true,
-      surum: 'v6.52',
-      sifreTanimli: sifreVar,
-      tabloAdi: ss.getName(),
-      bidonSekmesi: bSh ? bSh.getName() : '(yok)',
-      bidonSatir: bSh ? Math.max(0, bSh.getLastRow() - 1) : 0,
-      hareketSekmesi: hSh ? hSh.getName() : '(yok)',
-      hareketSatir: hSh ? Math.max(0, hSh.getLastRow() - 1) : 0
-    });
-  } catch (err) {
-    return jsonCevap({ ok: false, hata: err && err.message ? err.message : String(err) });
-  }
+  return jsonCevap({ ok: true, surum: 'v6.53' });
 }
 
 function tabloAc(props) {
@@ -102,6 +81,10 @@ function jsonCevap(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function formatDate(d) {
+  return tarihBicimleJS(d instanceof Date ? d : new Date(d), 'yyyy-MM-dd');
 }
 
 function pad2(n) {
@@ -258,7 +241,11 @@ const HAREKET_ESLESME = {
 const HAREKET_VARSAYILAN = ['Zaman', 'Gun', 'BidonID', 'Islem', 'Urun', 'EtiketTarihi', 'Kisi', 'Parti', 'Neden', 'Operator', 'Kaynak', 'IstekId', 'Bolge'];
 const HAREKET_ALAN_SIRA = ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'istekId', 'bolge'];
 
-function listeGetir(ss) {
+function listeGetir(ss, g) {
+  g = g || {};
+  const kompakt = !!g.kompakt;
+  const hareketGun = Number(g.hareketGun) || 0;
+  const kesGun = hareketGun > 0 ? tarihBicimleJS(new Date(Date.now() - (hareketGun - 1) * 86400000), 'yyyy-MM-dd') : '';
   const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true, ['BIDONID', 'DURUM']);
   const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true, ['BIDONID', 'ISLEM']);
   const qSh = sayfaSec(ss, ['QR_BASIM', 'QRBASIM', 'QRBasim'], ['Zaman', 'Onek', 'Bas', 'Bit', 'Adet'], true);
@@ -293,13 +280,15 @@ function listeGetir(ss) {
   const hareketler = [];
   const hLast = hSh.getLastRow();
   if (hLast > 1) {
-    const rows = hSh.getRange(2, 1, hLast - 1, hInfo.cols).getValues();
+    const hIlk = hareketGun > 0 ? Math.max(2, hLast - 3999) : 2;
+    const rows = hSh.getRange(hIlk, 1, hLast - hIlk + 1, hInfo.cols).getValues();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       const id = hucreStr(r[hm.id]).trim();
       if (!id) continue;
       const zamanStr = hucreStr(r[hm.zaman], 'yyyy-MM-dd HH:mm:ss');
       const gunStr = hucreStr(r[hm.gun], 'yyyy-MM-dd') || zamanStr.slice(0, 10);
+      if (kesGun && gunStr < kesGun) continue;
       hareketler.push({
         zaman: zamanStr,
         gun: gunStr,
@@ -340,7 +329,8 @@ function listeGetir(ss) {
     }
   }
 
-  return { ok: true, bidonlar: bidonlar, hareketler: hareketler, sonNo: sonNo, araliklar: araliklar, urunler: urunler };
+  const bidonlarK = kompakt ? bidonlar.map(function(b) { return [b.id, b.urun, b.tarih, b.kisi, b.mense, b.durum, b.giris, b.son, b.bolge]; }) : null;
+  return { ok: true, bidonlar: kompakt ? [] : bidonlar, bidonlarK: bidonlarK, hareketler: hareketler, sonNo: sonNo, araliklar: araliklar, urunler: urunler };
 }
 
 function islemUygula(ss, g) {
@@ -590,5 +580,9 @@ function etiketOkuAI(b64, props) {
     return { ok: false, hata: (data.error && data.error.message) || ('AI API hatası: ' + code) };
   }
   const metin = (data.content || []).map(function(c) { return c.text || ''; }).join('').replace(/```json|```/g, '').trim();
-  return { ok: true, veri: JSON.parse(metin) };
+  try {
+    return { ok: true, veri: JSON.parse(metin) };
+  } catch (e) {
+    return { ok: false, hata: 'Etiket okunamadı, tekrar dene.' };
+  }
 }

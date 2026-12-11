@@ -1,4 +1,4 @@
-const CACHE = 'bidon-v6.52';
+const CACHE = 'bidon-v6.53';
 const DOSYALAR = [
   './',
   './index.html',
@@ -28,26 +28,29 @@ self.addEventListener('activate', e => {
   );
 });
 
+// Önbellekten anında aç (yavaş el terminali için), arkada güncelle: yeni sürüm bir sonraki açılışta gelir.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (u.hostname.includes('script.google.com') || u.hostname.includes('googleusercontent.com')) return;
-  e.respondWith(
-    fetch(e.request, { cache: 'no-store' })
-      .then(r => {
-        if (r && r.status === 200) {
-          const kopya = r.clone();
-          caches.open(CACHE).then(c => c.put(e.request, kopya)).catch(err => console.warn('SW put hatasi:', err));
-        }
-        return r;
-      })
-      .catch(async () => {
-        const eslesen = await caches.match(e.request, { ignoreSearch: true });
-        if (eslesen) return eslesen;
-        if (e.request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-        return Response.error();
-      })
-  );
+  const ag = fetch(e.request, { cache: 'no-store' }).then(r => {
+    if (r && r.status === 200) {
+      const kopya = r.clone();
+      caches.open(CACHE).then(c => c.put(e.request, kopya)).catch(err => console.warn('SW put hatasi:', err));
+    }
+    return r;
+  });
+  e.waitUntil(ag.catch(() => {}));
+  e.respondWith((async () => {
+    const onbellek = await caches.match(e.request, { ignoreSearch: true });
+    if (onbellek) return onbellek;
+    try { return await ag; }
+    catch (_) {
+      if (e.request.mode === 'navigate') {
+        const a = await caches.match('./index.html');
+        if (a) return a;
+      }
+      return Response.error();
+    }
+  })());
 });
