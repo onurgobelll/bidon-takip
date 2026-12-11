@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.60 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.69 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.60 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.69 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -486,78 +486,12 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .saha-kilitli .stock-export,
 .saha-kilitli #otoKasaKart{display:none!important}
 
-/* ---- v6.62: Komple görsel yenileme "Salamura" (yalnızca CSS; hafif, blur/animasyon yok) ---- */
-:root{--zemin:#ECF1ED;--kart:#FFFFFF;--yazi:#14221B;--soluk:#566860;--cizgi:#D5DFD7;--tuz:#13523C;--tuz-acik:#DDEEE4;--koyu:#0D3E2E;--bidon:#2B5FC0;--bidon-acik:#E3ECFB;--uyari:#9A5200;--uyari-acik:#FFEFD2;--hata:#B3261E;--hata-acik:#FADFDC;--amber:#E9A91F;--r:18px;--gol:0 1px 2px #0d3e2e14,0 6px 18px #0d3e2e0b}
-@media (prefers-color-scheme: dark){:root{--zemin:#0C1510;--kart:#16221B;--yazi:#EEF4EF;--soluk:#AFBDB4;--cizgi:#2C3C32;--tuz:#7FCFA4;--tuz-acik:#1E3829;--koyu:#12301F;--bidon:#86ACF3;--bidon-acik:#1B2A47;--uyari:#F2A64E;--uyari-acik:#3A2A14;--hata:#F28B82;--hata-acik:#3C1F1D;--gol:0 0 0 1px #ffffff08}}
-body{font-size:15.5px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-h1{font-size:19px;color:inherit}
-
-/* Üst bant: tam genişlikte koyu salamura yeşili */
-.ust{background:var(--koyu);color:#fff;margin:-17px -18px 18px;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 16px;border:0;border-radius:0 0 22px 22px;box-shadow:0 6px 18px #0d3e2e30}
-body{padding-top:0}
-.brand-logo{width:44px;height:44px;border-radius:14px;box-shadow:0 0 0 2px #ffffff30}
-.brand-kicker{color:#9ED8B8;font-size:10px;letter-spacing:1.5px}
-.app-version{color:#fff;background:#ffffff1f;border-color:transparent}
-.ust button{background:#ffffff1f;color:#fff;border:1px solid #ffffff2e;border-radius:12px}
-@media(min-width:640px){.ust{margin:-17px -28px 18px;padding-left:28px;padding-right:28px}}
-
-/* Kartlar ve başlıklar */
-.kart,.entry-card,.stock-panel{border-radius:var(--r);border:1px solid var(--cizgi);box-shadow:var(--gol);background:var(--kart)}
-.section-label,.stock-kicker{font-size:12.5px;letter-spacing:.2px;text-transform:none;font-weight:800;color:var(--tuz)}
-.dashboard-title{font-size:27px;font-weight:800;letter-spacing:-.9px}
-.stock-panel-title{font-size:16px;font-weight:800}
-.stock-count-pill{font-size:11px;padding:5px 10px}
-.durum{border-radius:14px;font-size:14px;font-weight:600;border:0;border-left:5px solid var(--tuz);padding:12px 14px}
-.durum.uyari{border-left-color:var(--uyari)}.durum.hata{border-left-color:var(--hata)}
-
-/* Gösterge kartları */
-.metric{border:1px solid var(--cizgi);border-left:6px solid var(--tuz);border-radius:16px;box-shadow:var(--gol);padding:13px 12px 12px;min-height:96px}
-.metric.production{border-left-color:var(--bidon);background:var(--kart)}
-.metric:hover{transform:none;box-shadow:var(--gol)}
-.metric-label{font-size:11.5px;font-weight:700;color:var(--soluk)}.metric-label:before{display:none}
-.metric-value{font-size:32px;font-weight:800;letter-spacing:-1.2px;margin-top:6px}
-.metric-sub{font-size:11px}
-@media(max-width:390px){.metric-value{font-size:27px}}
-
-/* Formlar ve butonlar */
-label{font-size:13.5px;font-weight:700;color:var(--yazi);opacity:.8}
-input,select,textarea{min-height:52px;border:1.5px solid var(--cizgi);border-radius:13px;background:var(--kart)}
-input:focus,select:focus,textarea:focus{border-color:var(--tuz);outline:3px solid color-mix(in srgb,var(--tuz) 30%,transparent);outline-offset:0}
-button{min-height:54px;border-radius:14px;font-size:15.5px;font-weight:800;letter-spacing:.1px}
-button:active{transform:scale(.98);filter:brightness(.9)}
-button.ikincil{background:var(--kart);border:1.5px solid color-mix(in srgb,var(--tuz) 35%,var(--cizgi));color:var(--tuz)}
-button.tehlike{border-width:2px}
-.entry-card button#cek{min-height:64px;font-size:17px;border-radius:16px;background:var(--koyu);color:#fff;box-shadow:0 8px 18px #0d3e2e38,inset 0 -4px 0 var(--amber)}
-.entry-card button#cek svg{stroke:var(--amber);width:24px;height:24px}
-.tool-tile{border:1.5px solid var(--cizgi)!important;border-radius:15px!important}
-.bolge-bar,.mod-banner,.cihaz-mod-bar,.ek-araclar,.movement-chip{border-radius:14px}
-.bolge-chip.secili{background:var(--koyu)!important;border-color:var(--koyu)!important}
-
-/* Tablolar */
-th{font-size:12.5px;font-weight:800;color:var(--soluk);border-bottom:2px solid var(--cizgi)}
-tr.toplam td{border-top:2px solid var(--tuz);color:var(--tuz)}
-.oge{padding:10px 0}
-
-/* Alt gezinme */
-.sekme{background:var(--kart);border-top:1px solid var(--cizgi);box-shadow:0 -8px 22px #0d3e2e12}
-.sekme button{font-size:11.5px;font-weight:700;border-radius:0 0 14px 14px;margin:0 3px;position:relative;color:var(--soluk)}
-.sekme button svg{width:22px;height:22px;stroke-width:2}
-.sekme button.aktif{background:var(--tuz-acik);color:var(--tuz)}
-.sekme button.aktif:before{content:"";position:absolute;top:0;left:20%;right:20%;height:4px;border-radius:0 0 4px 4px;background:var(--tuz)}
-
-:focus-visible{outline:3px solid var(--bidon);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
-/* ---- v6.67: Saha kilitliyken ana ekranda sadece Giriş / Çıkış / İade işlemleri; özet, stok, üretim, QR yönetici şifresiyle ---- */
-.saha-kilitli #sGiris .dashboard-head,.saha-kilitli #sGiris .metric-grid,.saha-kilitli #sGiris .tool-grid,.saha-kilitli #sGiris .section-label,
-.saha-kilitli #tUretim,.saha-kilitli #tStok,.saha-kilitli #tQR{display:none!important}
-.saha-kilitli .sekme{grid-template-columns:repeat(2,1fr)}
 </style>
 </head>
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.67 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.69 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2073,7 +2007,7 @@ function uygula(db, tip, liste, parti, operator, neden){
     }
     b.durum = (tip === 'CIKIS') ? 'URETIMDE' : (tip === 'KULLANILDI') ? 'KULLANILDI' : 'SAHADA';
     b.son = z;
-    islenen++;
+    islener++;
     if(kBolge && tip !== 'CIKIS' && tip !== 'KULLANILDI') b.bolge = kBolge;
 
     yeniHar.push({
@@ -2205,10 +2139,7 @@ async function kuyrukGonder(){
   else if(!kuyruk().length && Date.now() - sonSunucuSenkron > 60000) sunucuSessizCek();
 }
 window.addEventListener('online', () => { kuyrukGonder(); yukle(); });
-document.addEventListener('visibilitychange', () => {
-  if(!document.hidden){ kuyrukGonder(); }
-  else if(kuyruk().length && baglantiHazir() && navigator.onLine){ try{ kuyrukGonder(); }catch(e){} }
-});
+document.addEventListener('visibilitychange', () => { if(kuyruk().length && baglantiHazir() && navigator.onLine){ try{ kuyrukGonder(); }catch(e){} } });
 setInterval(kuyrukGonder, 15000);
 $('kuyrukBanner').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -2249,7 +2180,7 @@ function listeCoz(j){
     : (j.bidonlar || []);
   return { bidonlar:b, hareketler:j.hareketler || [], sonNo:j.sonNo || {}, araliklar:j.araliklar || [], urunler:j.urunler || [] };
 }
-let _dbT = null, _uiT = null, _kgT = null, _dbBekliyor = false;
+let _dbT = null, _uiT = null, _kgT = null;
 function yerelDbYazGec(){ clearTimeout(_dbT); _dbT = setTimeout(() => { _dbT = null; yerelDbYaz(DB); }, 1500); }
 function yenileUIGec(){ clearTimeout(_uiT); _uiT = setTimeout(yenileUI, 200); }
 function kuyrukGonderGec(){ if(_kgT) return; _kgT = setTimeout(() => { _kgT = null; kuyrukGonder(); }, 800); }
@@ -2347,7 +2278,6 @@ function yenileUI(){
     ).join('') + (aktifB ? `<button type="button" class="bolge-chip" data-bchip="" style="color:var(--soluk)!important">Temizle ✕</button>` : '');
   }
   
-  if(!document.body.classList.contains('saha-kilitli')){   // saha kilitliyken özet kartları hiç hesaplanmaz (hızlı)
   const saha = DB.bidonlar.filter(sahadaMi).length;
   const uretim = DB.bidonlar.filter(uretimdeMi).length;
   $('statTotal').textContent = (saha + uretim).toLocaleString('tr-TR');
@@ -2355,7 +2285,6 @@ function yenileUI(){
   $('statProduction').textContent = uretim.toLocaleString('tr-TR');
   $('statToday').textContent = DB.hareketler.filter(h => h.gun === bugunISO()).length.toLocaleString('tr-TR');
   $('dashboardDate').textContent = new Intl.DateTimeFormat('tr-TR', { weekday:'long', day:'numeric', month:'long' }).format(new Date());
-  }
   qrSonGoster(); kuyrukGoster();
   if(!$('sStok').classList.contains('gizle')) stok();
   if($('sUretimSayfa') && !$('sUretimSayfa').classList.contains('gizle')) uretimSayfaCiz();
@@ -2438,9 +2367,7 @@ function bilinenler(){
 }
 async function etiketOku(img, jpg, opt){
   if(AYAR.okuma === 'ai'){
-    const kb = bilinenler();
-    const kucuk = (img && img.naturalWidth > 1300) ? kanvas(img, 1280).toDataURL('image/jpeg', 0.8) : jpg;   // daha küçük yükleme = daha hızlı
-    const s = await api({ islem:'oku', foto: kucuk.split(',')[1], urunler: ocrUrunAdaylari(), kisiler: kb.kisi, menseler: kb.mense });
+    const s = await api({ islem:'oku', foto: jpg.split(',')[1] });
     if(s && s.veri && s.veri.urun) s.veri.urun = urunNorm(s.veri.urun);
     return s;
   }
@@ -2516,7 +2443,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.60 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.69 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -2535,7 +2462,6 @@ function modEtiketGuncelle(){
       ? (kilitAcik ? '· Tüm stok ve üretim araçları açık' : '· Kamera ve kayıt odaklı hızlı mod')
       : '· Tüm geçmiş ve stok panelleri aktif';
   }
-  if(!document.body.classList.contains('saha-kilitli')) yenileUIGec();   // kilit açıldı: özet kartlarını doldur
 }
 function sifreKontrolVeYonetimAc(){
   if(!SAHA() || yonetimKilitAcikMi()){
@@ -2849,7 +2775,7 @@ function ekle(id, tara, kamera){
   if(mevcut){                                            // bidon kamerada kaldıkça uyarma; gözden çıkıp tekrar gelirse "zaten okundu" de
     const e = mevcut.etiket;
     const eksikEtiket = e && (e.durum === 'yok' || (e.durum === 'tamam' && (!e.tarih || !e.urun)));
-    if(kamera && tmod === 'GIRIS' && akim && etiketOtoAcik() && eksikEtiket && !e.hata && (mevcut.deneme || 0) < 5 && simdi - (mevcut.sonDeneme || 0) > 1200 && aktifOkumaSayisi === 0 && !etiketKuyrugu.length){
+    if(kamera && tmod === 'GIRIS' && akim && etiketOtoAcik() && eksikEtiket && !e.hata && (mevcut.deneme || 0) < 5 && simdi - (mevcut.sonDeneme || 0) > 550 && etiketKuyrugu.length < 3){
       camBildir('info', 'Etiket tekrar okunuyor…', `Kamerayı etikete sabit tut (${(mevcut.deneme || 0) + 1}/5)`);
       etiketSiraEkle(mevcut); listeCizGuvenli();
     } else if(tara && ara > 4000) camBildir('info', '↺ ' + id, 'Zaten okundu, listede');
@@ -3277,7 +3203,7 @@ $('tKaydet').onclick = async () => {
     const islenenAdet = (s && typeof s.islenen === 'number') ? s.islenen : gidecek.length;
     const atl = new Map(((s && s.atlanan) || []).map(a => [String(a.id), a.neden]));
     liste = liste.filter(o => atl.has(o.id) || o.tur === 'kayitsiz').map(o => atl.has(o.id) ? { ...o, tur:'uyari', mesaj:atl.get(o.id) } : o);
-    let msg = `${islenenAdet} bidon için ${ISLEM_AD[tmod].toLocaleLowerCase('tr-TR')} kaydedildi.`;
+    let msg = `${islenerAdet} bidon için ${ISLEM_AD[tmod].toLocaleLowerCase('tr-TR')} kaydedildi.`;
     msg += ' Cihaza kaydedildi, sunucuya arka planda gönderiliyor.';
     if(atl.size) msg += ` ${atl.size} bidon atlandı (listede, nedeni yazıyor).`;
     mesaj('tDurum', msg, (atl.size || s.beklemede) ? 'uyari' : 'bilgi');

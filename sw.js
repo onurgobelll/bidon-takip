@@ -1,6 +1,4 @@
-// DİKKAT: Bu adı değiştirme. Değişince OCR dosyalarının (tesseract) önbelleği silinir, hepsi yeniden iner ve okuma yavaşlar.
-// Yeni sürümler zaten arka planda güncellenir, ad değişmesine gerek yok.
-const CACHE = 'bidon-v6.64';
+const CACHE = 'bidon-v6.69';
 const DOSYALAR = [
   './',
   './index.html',
