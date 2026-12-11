@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.45 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.46 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.45 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.46 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -501,6 +501,8 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       <option value="ucretsiz">Ücretsiz: telefonda okur (varsayılan)</option>
       <option value="ai">Yapay zekâ: sunucu üzerinden (ücretli)</option>
     </select>
+    <button type="button" class="ikincil" id="sunucuTestBtn" style="margin-top:10px;border-color:var(--bidon);color:var(--bidon)">🔌 Sunucu Bağlantısını Test Et</button>
+    <div id="sunucuTestSonuc" class="kucuk" style="margin-top:6px"></div>
     <button class="ikincil" id="ocrTest" style="margin-top:10px">Etiket okuyucuyu dene</button>
     <div id="ocrTestSonuc" class="kucuk" style="margin-top:6px"></div>
     <div style="height:12px"></div>
@@ -1939,13 +1941,17 @@ async function gonder(g){
   if(!hedefUrl || !gonderSifre){
     throw new Error('Ayarlar eksik: Apps Script adresini ve şifreni Ayarlar ekranından girip kaydet.');
   }
+  if(hedefUrl.includes('/edit') || hedefUrl.includes('docs.google.com/spreadsheets')){
+    throw new Error('Yanlış bağlantı girilmiş: Ayarlar ekranına /edit veya E-Tablo linki değil, Dağıtım sonunda verilen /exec ile biten Web Uygulaması URL\'sini yapıştırın.');
+  }
   let r;
   try{
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tId = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+    const tId = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
     r = await fetch(hedefUrl, {
       method: 'POST',
       redirect: 'follow',
+      credentials: 'omit',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ ...g, sifre: gonderSifre }),
       signal: ctrl ? ctrl.signal : undefined
@@ -1953,15 +1959,31 @@ async function gonder(g){
     if(tId) clearTimeout(tId);
   }catch(e){
     console.warn('gonder ag hatasi:', e);
-    const x = new Error('Ağ bağlantısı yok veya zayıf'); x.ag = true; throw x;
+    const x = new Error(e && e.name === 'AbortError' ? 'Sunucu 45 sn içinde yanıt vermedi (zaman aşımı)' : 'Ağ bağlantısı yok veya zayıf');
+    x.ag = true; throw x;
+  }
+  let metin = '';
+  try{ metin = await r.text(); }
+  catch(e){
+    const x = new Error('Sunucu yanıtı okunamadı'); x.ag = true; throw x;
   }
   let j;
-  try{ j = await r.json(); }
+  try{ j = JSON.parse(metin); }
   catch(e){
-    console.warn('gonder json hatasi:', e);
-    const x = new Error('Sunucuya ulaşılamadı (geçici ağ hatası)'); x.ag = true; throw x;
+    console.warn('gonder html yaniti:', metin.slice(0, 300));
+    const girisEkrani = /ServiceLogin|accounts\.google\.com|Oturum açın/i.test(metin);
+    const yetkiEkrani = /yetkiniz yok|Access Denied|permission|izin/i.test(metin);
+    const dosyaYok = /404|bulunamadı|Page Not Found|Hata/i.test(metin);
+    const aciklama = girisEkrani
+      ? 'Apps Script erişim izni "Herkes (Anyone)" olarak ayarlanmamış — Dağıt > Dağıtımları yönet > Erişimi olanlar: Herkes seçin'
+      : yetkiEkrani
+      ? 'Apps Script izin hatası — Dağıtım ayarlarında "Uygulamayı çalıştıran: Ben" ve "Erişimi olanlar: Herkes" yapın'
+      : dosyaYok
+      ? 'Apps Script URL adresi hatalı veya yayından kaldırılmış — yeni /exec URL\'sini Ayarlar\'a yapıştırın'
+      : 'Apps Script JSON yerine HTML sayfası döndürdü (URL veya "Herkes" dağıtım iznini kontrol edin)';
+    throw new Error(aciklama);
   }
-  if(!j.ok) throw new Error(j.hata || 'Bilinmeyen hata');
+  if(!j.ok) throw new Error(j.hata || 'Bilinmeyen sunucu hatası');
   return j;
 }
 async function api(g){ return gonder(g); }
@@ -3703,6 +3725,24 @@ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.ser
 })();
 kuyrukGoster(); kuyrukGonder(); yukle(); qrOnizle();
 $('ocrYeniden').onclick = () => { OCR.durum = 'bekliyor'; tessHazir().catch(e => console.warn(e)); ocrDurumGuncelle(); };
+if($('sunucuTestBtn')){
+  $('sunucuTestBtn').onclick = async () => {
+    const s = $('sunucuTestSonuc');
+    const u = $('url').value.trim();
+    const p = $('sifre').value.trim();
+    if(!u || !p){ s.style.color = '#C0352E'; s.textContent = 'Önce URL ve şifreyi girin.'; return; }
+    s.style.color = '#B86F0E'; s.textContent = 'Sunucu test ediliyor…';
+    AYAR.url = u; AYAR.sifre = p;
+    try{
+      const j = await gonder({ islem:'liste' });
+      s.style.color = '#177A4D';
+      s.textContent = `✓ Bağlantı başarılı! Sunucuda ${(j.bidonlar || []).length.toLocaleString('tr-TR')} bidon ve ${(j.hareketler || []).length.toLocaleString('tr-TR')} hareket bulundu.`;
+    }catch(err){
+      s.style.color = '#C0352E';
+      s.textContent = '✗ ' + err.message;
+    }
+  };
+}
 $('ocrTest').onclick = async () => {                      // gerçek bir etiket çizip okutur: okuyucu çalışıyor mu?
   const s = $('ocrTestSonuc'); s.style.color = ''; s.textContent = 'Deneniyor… (ilk seferde yaklaşık 5 MB iner, 1 dakika sürebilir)';
   const t0 = performance.now();

@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.45
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.46
  * - BIDONLAR, HAREKETLER, QR_BASIM, URUNLER sekmelerini otomatik bulur ve en dolu sekmeyi okur.
  * - Sütun sırası veya büyük/küçük harf farklarını başlık satırından otomatik eşler.
  * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI destekli.
@@ -60,13 +60,13 @@ function doGet() {
     const sifreVar = !!(props.getProperty('SIFRE') || '').trim();
     const ss = tabloAc(props);
     if (!ss) {
-      return jsonCevap({ ok: false, surum: 'v6.45', sifreTanimli: sifreVar, hata: 'E-Tablo bağlı değil.' });
+      return jsonCevap({ ok: false, surum: 'v6.46', sifreTanimli: sifreVar, hata: 'E-Tablo bağlı değil.' });
     }
     const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, false, ['BIDONID', 'DURUM']);
     const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, false, ['BIDONID', 'ISLEM']);
     return jsonCevap({
       ok: true,
-      surum: 'v6.45',
+      surum: 'v6.46',
       sifreTanimli: sifreVar,
       tabloAdi: ss.getName(),
       bidonSekmesi: bSh ? bSh.getName() : '(yok)',
