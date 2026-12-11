@@ -1,10 +1,10 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script)
- * İstemci v6.42 Pro ile tam uyumlu:
- * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI
- * - istekId tekrar kontrolü (zaman aşımı / çift kayıt koruması)
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.44
+ * - Mevcut Google E-Tablo sekmelerini (BIDONLAR, HAREKETLER, QR_BASIM, URUNLER)
+ *   büyük/küçük harf ve sütun sırası fark etmeksizin başlık satırından otomatik tanır.
+ * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI destekli
+ * - istekId tekrar kontrolü (çift kayıt koruması)
  * - islem: 'oku' (AI etiket okuma, anahtar Script Properties'te)
- * - Şifre kaynak kodda değil, Script Properties (SIFRE) içinde tutulur
  */
 
 const TZ = 'Europe/Istanbul';
@@ -32,7 +32,11 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(25000);
     try {
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheetId = (props.getProperty('SHEET_ID') || '').trim();
+      const ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+      if (!ss) {
+        return jsonCevap({ ok: false, hata: 'E-Tablo bulunamadı.' });
+      }
       if (islem === 'liste') {
         return jsonCevap(listeGetir(ss));
       }
@@ -52,7 +56,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonCevap({ ok: true, mesaj: 'Yakamoz Bidon Takip API aktif (v6.42 uyumlu).' });
+  return jsonCevap({ ok: true, mesaj: 'Yakamoz Bidon Takip API aktif (v6.44 uyumlu).' });
 }
 
 function jsonCevap(obj) {
@@ -65,74 +69,190 @@ function simdiStr() {
   return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
 }
 
-function sayfaGetir(ss, ad, basliklar) {
-  let sh = ss.getSheetByName(ad);
-  if (!sh) {
-    sh = ss.insertSheet(ad);
-    sh.appendRow(basliklar);
-  } else if (sh.getLastRow() === 0) {
-    sh.appendRow(basliklar);
+function hucreStr(val, tarihFormati) {
+  if (val === null || val === undefined || val === '') return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, TZ, tarihFormati || 'yyyy-MM-dd HH:mm:ss');
   }
-  return sh;
+  return String(val);
 }
 
-function listeGetir(ss) {
-  const bSh = sayfaGetir(ss, 'Bidonlar', ['id', 'urun', 'tarih', 'kisi', 'mense', 'bolge', 'durum', 'giris', 'son']);
-  const hSh = sayfaGetir(ss, 'Hareketler', ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'bolge', 'istekId']);
-  const qSh = sayfaGetir(ss, 'QRBasim', ['zaman', 'onek', 'bas', 'bit', 'adet']);
-  const uSh = ss.getSheetByName('Urunler');
+function normAd(s) {
+  return String(s || '')
+    .trim()
+    .toUpperCase()
+    .replace(/İ/g, 'I')
+    .replace(/Ş/g, 'S')
+    .replace(/Ç/g, 'C')
+    .replace(/Ğ/g, 'G')
+    .replace(/Ö/g, 'O')
+    .replace(/Ü/g, 'U')
+    .replace(/[^A-Z0-9]/g, '');
+}
 
+/**
+ * Aday sekme isimlerinden dolu olanı öncelikli seçer; hiçbiri yoksa ilk isimle açar.
+ * Böylece HAREKETLER varken yanlışlıkla açılmış boş Hareketler/HAREKET sekmesine düşmez.
+ */
+function sayfaSec(ss, adayIsimler, varsayilanBasliklar, olustur) {
+  const tum = ss.getSheets();
+  const adayNormlar = adayIsimler.map(normAd);
+  let enIyi = null;
+  let enIyiSatir = -1;
+
+  for (let a = 0; a < adayNormlar.length; a++) {
+    const hedef = adayNormlar[a];
+    for (let i = 0; i < tum.length; i++) {
+      if (normAd(tum[i].getName()) === hedef) {
+        const satir = tum[i].getLastRow();
+        if (satir > enIyiSatir) {
+          enIyi = tum[i];
+          enIyiSatir = satir;
+        }
+      }
+    }
+  }
+
+  if (enIyi) {
+    if (enIyi.getLastRow() === 0 && varsayilanBasliklar && varsayilanBasliklar.length) {
+      enIyi.appendRow(varsayilanBasliklar);
+    }
+    return enIyi;
+  }
+
+  if (!olustur) return null;
+  const yeniSh = ss.insertSheet(adayIsimler[0]);
+  if (varsayilanBasliklar && varsayilanBasliklar.length) {
+    yeniSh.appendRow(varsayilanBasliklar);
+  }
+  return yeniSh;
+}
+
+/**
+ * 1. satırdaki sütun başlıklarını okuyarak alan -> sütun indeksi haritası çıkarır.
+ */
+function baslikHaritasi(sh, eslesmeler, varsayilanSirali) {
+  const lastCol = sh.getLastColumn();
+  const map = {};
+  if (lastCol > 0 && sh.getLastRow() > 0) {
+    const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+    for (let c = 0; c < headers.length; c++) {
+      const h = normAd(headers[c]);
+      if (!h) continue;
+      for (const alan in eslesmeler) {
+        if (map[alan] === undefined && eslesmeler[alan].indexOf(h) !== -1) {
+          map[alan] = c;
+        }
+      }
+    }
+  }
+  if (varsayilanSirali) {
+    for (let i = 0; i < varsayilanSirali.length; i++) {
+      const alan = varsayilanSirali[i];
+      if (map[alan] === undefined) {
+        map[alan] = i;
+      }
+    }
+  }
+  const toplamSutun = Math.max(lastCol, varsayilanSirali ? varsayilanSirali.length : 0);
+  return { map: map, cols: toplamSutun };
+}
+
+const BIDON_ESLESME = {
+  id: ['BIDONID', 'ID', 'BIDONNO'],
+  urun: ['URUN', 'URUNADI', 'STOKADI'],
+  tarih: ['ETIKETTARIHI', 'TARIH', 'SERINO', 'URETIMTARIHI'],
+  kisi: ['KISI', 'HAZIRLAYAN'],
+  mense: ['MENSE', 'MENSEI'],
+  durum: ['DURUM', 'STATU'],
+  giris: ['GIRISZAMANI', 'GIRIS', 'ILKKAYIT'],
+  son: ['SONHAREKET', 'SON', 'GUNCELLEME'],
+  bolge: ['BOLGE', 'KONUM', 'YER']
+};
+const BIDON_VARSAYILAN = ['BidonID', 'Urun', 'EtiketTarihi', 'Kisi', 'Mense', 'Durum', 'GirisZamani', 'SonHareket', 'Bolge'];
+const BIDON_ALAN_SIRA = ['id', 'urun', 'tarih', 'kisi', 'mense', 'durum', 'giris', 'son', 'bolge'];
+
+const HAREKET_ESLESME = {
+  zaman: ['ZAMAN', 'TARIHSAAT', 'ISLEMZAMANI'],
+  gun: ['GUN', 'TARIH'],
+  id: ['BIDONID', 'ID', 'BIDONNO'],
+  islem: ['ISLEM', 'TIP', 'HAREKET'],
+  urun: ['URUN', 'URUNADI', 'STOKADI'],
+  tarih: ['ETIKETTARIHI', 'SERINO', 'URETIMTARIHI'],
+  kisi: ['KISI', 'HAZIRLAYAN'],
+  parti: ['PARTI', 'HAT', 'PARTIHAT'],
+  neden: ['NEDEN', 'IADENEDENI', 'ACIKLAMA'],
+  operator: ['OPERATOR', 'ISLEMIYAPAN', 'KULLANICI'],
+  kaynak: ['KAYNAK'],
+  bolge: ['BOLGE', 'KONUM', 'YER'],
+  istekId: ['ISTEKID', 'REQUESTID']
+};
+const HAREKET_VARSAYILAN = ['Zaman', 'Gun', 'BidonID', 'Islem', 'Urun', 'EtiketTarihi', 'Kisi', 'Parti', 'Neden', 'Operator', 'Kaynak', 'IstekId', 'Bolge'];
+const HAREKET_ALAN_SIRA = ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'istekId', 'bolge'];
+
+function listeGetir(ss) {
+  const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true);
+  const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true);
+  const qSh = sayfaSec(ss, ['QR_BASIM', 'QRBASIM', 'QRBasim'], ['Zaman', 'Onek', 'Bas', 'Bit', 'Adet'], true);
+  const uSh = sayfaSec(ss, ['URUNLER', 'Urunler'], ['Urun'], false);
+
+  const bInfo = baslikHaritasi(bSh, BIDON_ESLESME, BIDON_ALAN_SIRA);
+  const bm = bInfo.map;
   const bidonlar = [];
   if (bSh.getLastRow() > 1) {
-    const rows = bSh.getRange(2, 1, bSh.getLastRow() - 1, 9).getValues();
+    const rows = bSh.getRange(2, 1, bSh.getLastRow() - 1, bInfo.cols).getValues();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      const id = String(r[0] || '').trim();
+      const id = hucreStr(r[bm.id]).trim();
       if (!id) continue;
       bidonlar.push({
         id: id,
-        urun: String(r[1] || ''),
-        tarih: String(r[2] || ''),
-        kisi: String(r[3] || ''),
-        mense: String(r[4] || ''),
-        bolge: String(r[5] || ''),
-        durum: String(r[6] || 'SAHADA'),
-        giris: String(r[7] || ''),
-        son: String(r[8] || '')
+        urun: hucreStr(r[bm.urun]),
+        tarih: hucreStr(r[bm.tarih], 'dd.MM.yyyy'),
+        kisi: hucreStr(r[bm.kisi]),
+        mense: hucreStr(r[bm.mense]),
+        durum: hucreStr(r[bm.durum]) || 'SAHADA',
+        giris: hucreStr(r[bm.giris], 'yyyy-MM-dd HH:mm:ss'),
+        son: hucreStr(r[bm.son], 'yyyy-MM-dd HH:mm:ss'),
+        bolge: bm.bolge < r.length ? hucreStr(r[bm.bolge]) : ''
       });
     }
   }
 
+  const hInfo = baslikHaritasi(hSh, HAREKET_ESLESME, HAREKET_ALAN_SIRA);
+  const hm = hInfo.map;
   const hareketler = [];
   if (hSh.getLastRow() > 1) {
-    const hCols = Math.min(13, Math.max(12, hSh.getLastColumn()));
-    const rows = hSh.getRange(2, 1, hSh.getLastRow() - 1, hCols).getValues();
+    const rows = hSh.getRange(2, 1, hSh.getLastRow() - 1, hInfo.cols).getValues();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
-      if (!r[2]) continue;
+      const id = hucreStr(r[hm.id]).trim();
+      if (!id) continue;
+      const zamanStr = hucreStr(r[hm.zaman], 'yyyy-MM-dd HH:mm:ss');
+      const gunStr = hucreStr(r[hm.gun], 'yyyy-MM-dd') || zamanStr.slice(0, 10);
       hareketler.push({
-        zaman: String(r[0] || ''),
-        gun: String(r[1] || ''),
-        id: String(r[2] || ''),
-        islem: String(r[3] || ''),
-        urun: String(r[4] || ''),
-        tarih: String(r[5] || ''),
-        kisi: String(r[6] || ''),
-        parti: String(r[7] || ''),
-        neden: String(r[8] || ''),
-        operator: String(r[9] || ''),
-        kaynak: String(r[10] || ''),
-        bolge: String(r[11] || '')
+        zaman: zamanStr,
+        gun: gunStr,
+        id: id,
+        islem: hucreStr(r[hm.islem]),
+        urun: hucreStr(r[hm.urun]),
+        tarih: hucreStr(r[hm.tarih], 'dd.MM.yyyy'),
+        kisi: hucreStr(r[hm.kisi]),
+        parti: hucreStr(r[hm.parti]),
+        neden: hucreStr(r[hm.neden]),
+        operator: hucreStr(r[hm.operator]),
+        kaynak: hucreStr(r[hm.kaynak]),
+        bolge: hm.bolge < r.length ? hucreStr(r[hm.bolge]) : ''
       });
     }
   }
 
   const sonNo = {};
   const araliklar = [];
-  if (qSh.getLastRow() > 1) {
-    const rows = qSh.getRange(2, 1, qSh.getLastRow() - 1, 5).getValues();
+  if (qSh && qSh.getLastRow() > 1) {
+    const rows = qSh.getRange(2, 1, qSh.getLastRow() - 1, Math.min(5, qSh.getLastColumn())).getValues();
     for (let i = 0; i < rows.length; i++) {
-      const onek = String(rows[i][1] || '').trim();
+      const onek = hucreStr(rows[i][1]).trim();
       const bas = Number(rows[i][2]) || 0;
       const bit = Number(rows[i][3]) || 0;
       if (!onek) continue;
@@ -145,7 +265,7 @@ function listeGetir(ss) {
   if (uSh && uSh.getLastRow() > 1) {
     const rows = uSh.getRange(2, 1, uSh.getLastRow() - 1, 1).getValues();
     for (let i = 0; i < rows.length; i++) {
-      const u = String(rows[i][0] || '').trim();
+      const u = hucreStr(rows[i][0]).trim();
       if (u) urunler.push(u);
     }
   }
@@ -165,7 +285,6 @@ function islemUygula(ss, g) {
     return { ok: true, islenen: 0, yeni: 0, atlanan: [] };
   }
 
-  // istekId tekrar kontrolü (zaman aşımı sonrası yeniden gönderimde çift kayıt önleme)
   const istekId = String(g.istekId || '').trim();
   const cache = CacheService.getScriptCache();
   if (istekId) {
@@ -175,13 +294,18 @@ function islemUygula(ss, g) {
     }
   }
 
-  const bSh = sayfaGetir(ss, 'Bidonlar', ['id', 'urun', 'tarih', 'kisi', 'mense', 'bolge', 'durum', 'giris', 'son']);
-  const hSh = sayfaGetir(ss, 'Hareketler', ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'bolge', 'istekId']);
+  const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true);
+  const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true);
 
-  // Hareketler sayfasında son 1000 satırda istekId kontrolü (cache süresi dolmuşsa)
-  if (istekId && hSh.getLastRow() > 1 && hSh.getLastColumn() >= 13) {
+  const bInfo = baslikHaritasi(bSh, BIDON_ESLESME, BIDON_ALAN_SIRA);
+  const bm = bInfo.map;
+  const hInfo = baslikHaritasi(hSh, HAREKET_ESLESME, HAREKET_ALAN_SIRA);
+  const hm = hInfo.map;
+
+  // Son 1000 satırda istekId tekrar kontrolü
+  if (istekId && hSh.getLastRow() > 1 && hm.istekId < hSh.getLastColumn()) {
     const basSatir = Math.max(2, hSh.getLastRow() - 999);
-    const eskiIdler = hSh.getRange(basSatir, 13, hSh.getLastRow() - basSatir + 1, 1).getValues();
+    const eskiIdler = hSh.getRange(basSatir, hm.istekId + 1, hSh.getLastRow() - basSatir + 1, 1).getValues();
     for (let i = 0; i < eskiIdler.length; i++) {
       if (String(eskiIdler[i][0] || '').trim() === istekId) {
         const tekrarSonuc = { ok: true, islenen: kayitlar.length, yeni: 0, atlanan: [], tekrar: true };
@@ -197,10 +321,28 @@ function islemUygula(ss, g) {
   const neden = String(g.neden || '');
   const operator = String(g.operator || '');
 
-  const mevcutRows = bSh.getLastRow() > 1 ? bSh.getRange(2, 1, bSh.getLastRow() - 1, 9).getValues() : [];
+  let mevcutRows = [];
+  if (bSh.getLastRow() > 1) {
+    const rawRows = bSh.getRange(2, 1, bSh.getLastRow() - 1, bInfo.cols).getValues();
+    for (let i = 0; i < rawRows.length; i++) {
+      const r = rawRows[i].slice();
+      while (r.length < bInfo.cols) r.push('');
+      r[bm.id] = hucreStr(r[bm.id]).trim();
+      r[bm.urun] = hucreStr(r[bm.urun]);
+      r[bm.tarih] = hucreStr(r[bm.tarih], 'dd.MM.yyyy');
+      r[bm.kisi] = hucreStr(r[bm.kisi]);
+      r[bm.mense] = hucreStr(r[bm.mense]);
+      r[bm.durum] = hucreStr(r[bm.durum]) || 'SAHADA';
+      r[bm.giris] = hucreStr(r[bm.giris], 'yyyy-MM-dd HH:mm:ss');
+      r[bm.son] = hucreStr(r[bm.son], 'yyyy-MM-dd HH:mm:ss');
+      r[bm.bolge] = hucreStr(r[bm.bolge]);
+      mevcutRows.push(r);
+    }
+  }
+
   const rowIndexMap = {};
   for (let i = 0; i < mevcutRows.length; i++) {
-    const id = String(mevcutRows[i][0] || '').trim();
+    const id = mevcutRows[i][bm.id];
     if (id) rowIndexMap[id] = i;
   }
 
@@ -221,8 +363,8 @@ function islemUygula(ss, g) {
     const idx = rowIndexMap[id];
     const varMi = idx !== undefined;
     const b = varMi ? mevcutRows[idx] : null;
-    const mevcutDurum = varMi ? String(b[6] || 'SAHADA') : '';
-    const mevcutBolge = varMi ? String(b[5] || '') : '';
+    const mevcutDurum = varMi ? String(b[bm.durum] || 'SAHADA') : '';
+    const mevcutBolge = varMi ? String(b[bm.bolge] || '') : '';
     const yeniBolge = String(k.bolge || '').trim();
 
     if (tip === 'GIRIS') {
@@ -262,40 +404,64 @@ function islemUygula(ss, g) {
       kisi = String(k.kisi || '');
       mense = String(k.mense || '');
       bolge = yeniBolge;
-      yeniBidonRows.push([id, urun, tarih, kisi, mense, bolge, hedefDurum, z, z]);
+      const yeniSatir = new Array(bInfo.cols).fill('');
+      yeniSatir[bm.id] = id;
+      yeniSatir[bm.urun] = urun;
+      yeniSatir[bm.tarih] = tarih;
+      yeniSatir[bm.kisi] = kisi;
+      yeniSatir[bm.mense] = mense;
+      yeniSatir[bm.durum] = hedefDurum;
+      yeniSatir[bm.giris] = z;
+      yeniSatir[bm.son] = z;
+      yeniSatir[bm.bolge] = bolge;
+      yeniBidonRows.push(yeniSatir);
       yeni++;
     } else {
       if (tip === 'GIRIS') {
-        if (k.urun) b[1] = String(k.urun);
-        if (k.tarih) b[2] = String(k.tarih);
-        if (k.kisi) b[3] = String(k.kisi);
-        if (k.mense) b[4] = String(k.mense);
+        if (k.urun) b[bm.urun] = String(k.urun);
+        if (k.tarih) b[bm.tarih] = String(k.tarih);
+        if (k.kisi) b[bm.kisi] = String(k.kisi);
+        if (k.mense) b[bm.mense] = String(k.mense);
       }
+      b[bm.durum] = hedefDurum;
+      b[bm.son] = z;
       if (yeniBolge && tip !== 'CIKIS' && tip !== 'KULLANILDI') {
-        b[5] = yeniBolge;
+        b[bm.bolge] = yeniBolge;
       }
-      b[6] = hedefDurum;
-      b[8] = z;
-      urun = String(b[1] || '');
-      tarih = String(b[2] || '');
-      kisi = String(b[3] || '');
-      mense = String(b[4] || '');
-      bolge = String(b[5] || '');
+      urun = String(b[bm.urun] || '');
+      tarih = String(b[bm.tarih] || '');
+      kisi = String(b[bm.kisi] || '');
+      mense = String(b[bm.mense] || '');
+      bolge = String(b[bm.bolge] || '');
       degisenMevcut = true;
     }
 
     islenen++;
-    yeniHareketRows.push([z, gun, id, tip, urun, tarih, kisi, parti, neden, operator, String(k.kaynak || ''), bolge, istekId]);
+    const hSatir = new Array(hInfo.cols).fill('');
+    hSatir[hm.zaman] = z;
+    hSatir[hm.gun] = gun;
+    hSatir[hm.id] = id;
+    hSatir[hm.islem] = tip;
+    hSatir[hm.urun] = urun;
+    hSatir[hm.tarih] = tarih;
+    hSatir[hm.kisi] = kisi;
+    hSatir[hm.parti] = parti;
+    hSatir[hm.neden] = neden;
+    hSatir[hm.operator] = operator;
+    hSatir[hm.kaynak] = String(k.kaynak || '');
+    hSatir[hm.bolge] = bolge;
+    hSatir[hm.istekId] = istekId;
+    yeniHareketRows.push(hSatir);
   }
 
   if (degisenMevcut && mevcutRows.length) {
-    bSh.getRange(2, 1, mevcutRows.length, 9).setValues(mevcutRows);
+    bSh.getRange(2, 1, mevcutRows.length, bInfo.cols).setValues(mevcutRows);
   }
   if (yeniBidonRows.length) {
-    bSh.getRange(bSh.getLastRow() + 1, 1, yeniBidonRows.length, 9).setValues(yeniBidonRows);
+    bSh.getRange(bSh.getLastRow() + 1, 1, yeniBidonRows.length, bInfo.cols).setValues(yeniBidonRows);
   }
   if (yeniHareketRows.length) {
-    hSh.getRange(hSh.getLastRow() + 1, 1, yeniHareketRows.length, 13).setValues(yeniHareketRows);
+    hSh.getRange(hSh.getLastRow() + 1, 1, yeniHareketRows.length, hInfo.cols).setValues(yeniHareketRows);
   }
 
   const sonuc = { ok: true, islenen: islenen, yeni: yeni, atlanan: atlanan };
@@ -306,7 +472,7 @@ function islemUygula(ss, g) {
 }
 
 function qrBasimKaydet(ss, g) {
-  const qSh = sayfaGetir(ss, 'QRBasim', ['zaman', 'onek', 'bas', 'bit', 'adet']);
+  const qSh = sayfaSec(ss, ['QR_BASIM', 'QRBASIM', 'QRBasim'], ['Zaman', 'Onek', 'Bas', 'Bit', 'Adet'], true);
   qSh.appendRow([simdiStr(), String(g.onek || ''), Number(g.bas) || 0, Number(g.bit) || 0, Number(g.adet) || 0]);
   return { ok: true };
 }
