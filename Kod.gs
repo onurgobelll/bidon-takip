@@ -1,10 +1,10 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.44
- * - Mevcut Google E-Tablo sekmelerini (BIDONLAR, HAREKETLER, QR_BASIM, URUNLER)
- *   büyük/küçük harf ve sütun sırası fark etmeksizin başlık satırından otomatik tanır.
- * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI destekli
- * - istekId tekrar kontrolü (çift kayıt koruması)
- * - islem: 'oku' (AI etiket okuma, anahtar Script Properties'te)
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.45
+ * - BIDONLAR, HAREKETLER, QR_BASIM, URUNLER sekmelerini otomatik bulur ve en dolu sekmeyi okur.
+ * - Sütun sırası veya büyük/küçük harf farklarını başlık satırından otomatik eşler.
+ * - GIRIS, CIKIS, IADE (üretimde veya kullanılmıştan), TASI, KULLANILDI destekli.
+ * - istekId tekrar kontrolü (zaman aşımı / çift kayıt koruması).
+ * - islem: 'oku' (AI etiket okuma, anahtar Script Properties'te).
  */
 
 const TZ = 'Europe/Istanbul';
@@ -18,10 +18,10 @@ function doPost(e) {
     const props = PropertiesService.getScriptProperties();
     const dogruSifre = (props.getProperty('SIFRE') || '').trim();
     if (!dogruSifre) {
-      return jsonCevap({ ok: false, hata: 'Sunucu şifresi tanımlı değil. Apps Script > Proje Ayarları > Komut Dosyası Özellikleri kısmına SIFRE ekleyin.' });
+      return jsonCevap({ ok: false, hata: 'Sunucu şifresi (SIFRE) tanımlı değil. Apps Script > Proje Ayarları > Komut Dosyası Özellikleri kısmına SIFRE ekleyin.' });
     }
     if (String(g.sifre || '').trim() !== dogruSifre) {
-      return jsonCevap({ ok: false, hata: 'Şifre hatalı.' });
+      return jsonCevap({ ok: false, hata: 'Şifre hatalı. Ayarlar ekranındaki şifre ile Apps Script SIFRE değeri aynı olmalı.' });
     }
 
     const islem = String(g.islem || '').trim();
@@ -32,10 +32,9 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(25000);
     try {
-      const sheetId = (props.getProperty('SHEET_ID') || '').trim();
-      const ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+      const ss = tabloAc(props);
       if (!ss) {
-        return jsonCevap({ ok: false, hata: 'E-Tablo bulunamadı.' });
+        return jsonCevap({ ok: false, hata: 'Google E-Tablo bulunamadı. Apps Script projesini E-Tablo içinden (Uzantılar > Apps Script) açın veya Script Properties içine SHEET_ID ekleyin.' });
       }
       if (islem === 'liste') {
         return jsonCevap(listeGetir(ss));
@@ -56,7 +55,36 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonCevap({ ok: true, mesaj: 'Yakamoz Bidon Takip API aktif (v6.44 uyumlu).' });
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const sifreVar = !!(props.getProperty('SIFRE') || '').trim();
+    const ss = tabloAc(props);
+    if (!ss) {
+      return jsonCevap({ ok: false, surum: 'v6.45', sifreTanimli: sifreVar, hata: 'E-Tablo bağlı değil.' });
+    }
+    const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, false, ['BIDONID', 'DURUM']);
+    const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, false, ['BIDONID', 'ISLEM']);
+    return jsonCevap({
+      ok: true,
+      surum: 'v6.45',
+      sifreTanimli: sifreVar,
+      tabloAdi: ss.getName(),
+      bidonSekmesi: bSh ? bSh.getName() : '(yok)',
+      bidonSatir: bSh ? Math.max(0, bSh.getLastRow() - 1) : 0,
+      hareketSekmesi: hSh ? hSh.getName() : '(yok)',
+      hareketSatir: hSh ? Math.max(0, hSh.getLastRow() - 1) : 0
+    });
+  } catch (err) {
+    return jsonCevap({ ok: false, hata: err && err.message ? err.message : String(err) });
+  }
+}
+
+function tabloAc(props) {
+  const sheetId = (props.getProperty('SHEET_ID') || '').trim();
+  if (sheetId) {
+    return SpreadsheetApp.openById(sheetId);
+  }
+  return SpreadsheetApp.getActiveSpreadsheet();
 }
 
 function jsonCevap(obj) {
@@ -91,10 +119,10 @@ function normAd(s) {
 }
 
 /**
- * Aday sekme isimlerinden dolu olanı öncelikli seçer; hiçbiri yoksa ilk isimle açar.
- * Böylece HAREKETLER varken yanlışlıkla açılmış boş Hareketler/HAREKET sekmesine düşmez.
+ * Aday sekme isimlerinden satır sayısı en fazla olanı seçer.
+ * Hiçbiri yoksa veya boşsa, başlık satırında zorunlu sütunları içeren en dolu sekmeyi bulur.
  */
-function sayfaSec(ss, adayIsimler, varsayilanBasliklar, olustur) {
+function sayfaSec(ss, adayIsimler, varsayilanBasliklar, olustur, zorunluBasliklar) {
   const tum = ss.getSheets();
   const adayNormlar = adayIsimler.map(normAd);
   let enIyi = null;
@@ -109,6 +137,25 @@ function sayfaSec(ss, adayIsimler, varsayilanBasliklar, olustur) {
           enIyi = tum[i];
           enIyiSatir = satir;
         }
+      }
+    }
+  }
+
+  if ((!enIyi || enIyiSatir <= 1) && zorunluBasliklar && zorunluBasliklar.length) {
+    for (let i = 0; i < tum.length; i++) {
+      const sh = tum[i];
+      if (sh.getLastRow() <= enIyiSatir || sh.getLastColumn() < zorunluBasliklar.length) continue;
+      const hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(normAd);
+      let hepsiVar = true;
+      for (let z = 0; z < zorunluBasliklar.length; z++) {
+        if (hdr.indexOf(normAd(zorunluBasliklar[z])) === -1) {
+          hepsiVar = false;
+          break;
+        }
+      }
+      if (hepsiVar) {
+        enIyi = sh;
+        enIyiSatir = sh.getLastRow();
       }
     }
   }
@@ -128,9 +175,6 @@ function sayfaSec(ss, adayIsimler, varsayilanBasliklar, olustur) {
   return yeniSh;
 }
 
-/**
- * 1. satırdaki sütun başlıklarını okuyarak alan -> sütun indeksi haritası çıkarır.
- */
 function baslikHaritasi(sh, eslesmeler, varsayilanSirali) {
   const lastCol = sh.getLastColumn();
   const map = {};
@@ -191,8 +235,8 @@ const HAREKET_VARSAYILAN = ['Zaman', 'Gun', 'BidonID', 'Islem', 'Urun', 'EtiketT
 const HAREKET_ALAN_SIRA = ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'istekId', 'bolge'];
 
 function listeGetir(ss) {
-  const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true);
-  const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true);
+  const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true, ['BIDONID', 'DURUM']);
+  const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true, ['BIDONID', 'ISLEM']);
   const qSh = sayfaSec(ss, ['QR_BASIM', 'QRBASIM', 'QRBasim'], ['Zaman', 'Onek', 'Bas', 'Bit', 'Adet'], true);
   const uSh = sayfaSec(ss, ['URUNLER', 'Urunler'], ['Urun'], false);
 
@@ -294,15 +338,14 @@ function islemUygula(ss, g) {
     }
   }
 
-  const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true);
-  const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true);
+  const bSh = sayfaSec(ss, ['BIDONLAR', 'Bidonlar'], BIDON_VARSAYILAN, true, ['BIDONID', 'DURUM']);
+  const hSh = sayfaSec(ss, ['HAREKETLER', 'HAREKET', 'Hareketler'], HAREKET_VARSAYILAN, true, ['BIDONID', 'ISLEM']);
 
   const bInfo = baslikHaritasi(bSh, BIDON_ESLESME, BIDON_ALAN_SIRA);
   const bm = bInfo.map;
   const hInfo = baslikHaritasi(hSh, HAREKET_ESLESME, HAREKET_ALAN_SIRA);
   const hm = hInfo.map;
 
-  // Son 1000 satırda istekId tekrar kontrolü
   if (istekId && hSh.getLastRow() > 1 && hm.istekId < hSh.getLastColumn()) {
     const basSatir = Math.max(2, hSh.getLastRow() - 999);
     const eskiIdler = hSh.getRange(basSatir, hm.istekId + 1, hSh.getLastRow() - basSatir + 1, 1).getValues();
