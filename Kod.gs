@@ -10,21 +10,36 @@
 const TZ = 'Europe/Istanbul';
 const AI_MODEL = 'claude-sonnet-4-5';
 
+function doOptions(e) {
+  return ContentService
+    .createTextOutput('')
+    .setMimeType(ContentService.MimeType.TEXT);
+}
+
 function doPost(e) {
   try {
-    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const raw = (e && e.postData && typeof e.postData.contents === 'string' && e.postData.contents.trim())
+      ? e.postData.contents
+      : '{}';
     const g = JSON.parse(raw);
 
     const props = PropertiesService.getScriptProperties();
     const dogruSifre = (props.getProperty('SIFRE') || '').trim();
     if (!dogruSifre) {
-      return jsonCevap({ ok: false, hata: 'Sunucu şifresi tanımlı değil. Apps Script > Proje Ayarları > Komut Dosyası Özellikleri kısmına SIFRE ekleyin.' });
+      return jsonCevap({
+        ok: false,
+        hata: 'Sunucu şifresi tanımlı değil. Apps Script > Proje Ayarları > Komut Dosyası Özellikleri kısmına SIFRE ekleyin.'
+      });
     }
     if (String(g.sifre || '').trim() !== dogruSifre) {
       return jsonCevap({ ok: false, hata: 'Şifre hatalı.' });
     }
 
     const islem = String(g.islem || '').trim();
+    if (!islem) {
+      return jsonCevap({ ok: false, hata: 'İşlem parametresi (islem) boş.' });
+    }
+
     if (islem === 'oku') {
       return jsonCevap(etiketOkuAI(g.foto, props));
     }
@@ -33,6 +48,9 @@ function doPost(e) {
     lock.waitLock(25000);
     try {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
+      if (!ss) {
+        return jsonCevap({ ok: false, hata: 'Bağlı Google E-Tablo (Spreadsheet) bulunamadı.' });
+      }
       if (islem === 'liste') {
         return jsonCevap(listeGetir(ss));
       }
@@ -51,7 +69,16 @@ function doPost(e) {
   }
 }
 
-function doGet() {
+function doGet(e) {
+  const islem = (e && e.parameter && e.parameter.islem) ? String(e.parameter.islem).trim() : '';
+  if (islem === 'liste') {
+    const props = PropertiesService.getScriptProperties();
+    const dogruSifre = (props.getProperty('SIFRE') || '').trim();
+    const gelenSifre = (e && e.parameter && e.parameter.sifre) ? String(e.parameter.sifre).trim() : '';
+    if (dogruSifre && gelenSifre === dogruSifre) {
+      return jsonCevap(listeGetir(SpreadsheetApp.getActiveSpreadsheet()));
+    }
+  }
   return jsonCevap({ ok: true, mesaj: 'Yakamoz Bidon Takip API aktif (v6.41 uyumlu).' });
 }
 
@@ -150,7 +177,14 @@ function listeGetir(ss) {
     }
   }
 
-  return { ok: true, bidonlar: bidonlar, hareketler: hareketler, sonNo: sonNo, araliklar: araliklar, urunler: urunler };
+  return {
+    ok: true,
+    bidonlar: bidonlar,
+    hareketler: hareketler,
+    sonNo: sonNo,
+    araliklar: araliklar,
+    urunler: urunler
+  };
 }
 
 function islemUygula(ss, g) {
@@ -165,7 +199,6 @@ function islemUygula(ss, g) {
     return { ok: true, islenen: 0, yeni: 0, atlanan: [] };
   }
 
-  // istekId tekrar kontrolü (zaman aşımı sonrası yeniden gönderimde çift kayıt önleme)
   const istekId = String(g.istekId || '').trim();
   const cache = CacheService.getScriptCache();
   if (istekId) {
@@ -178,7 +211,6 @@ function islemUygula(ss, g) {
   const bSh = sayfaGetir(ss, 'Bidonlar', ['id', 'urun', 'tarih', 'kisi', 'mense', 'bolge', 'durum', 'giris', 'son']);
   const hSh = sayfaGetir(ss, 'Hareketler', ['zaman', 'gun', 'id', 'islem', 'urun', 'tarih', 'kisi', 'parti', 'neden', 'operator', 'kaynak', 'bolge', 'istekId']);
 
-  // Hareketler sayfasında son 1000 satırda istekId kontrolü (cache süresi dolmuşsa)
   if (istekId && hSh.getLastRow() > 1 && hSh.getLastColumn() >= 13) {
     const basSatir = Math.max(2, hSh.getLastRow() - 999);
     const eskiIdler = hSh.getRange(basSatir, 13, hSh.getLastRow() - basSatir + 1, 1).getValues();
@@ -316,6 +348,10 @@ function etiketOkuAI(b64, props) {
   if (!apiKey) {
     return { ok: false, hata: 'Sunucuda ANTHROPIC_API_KEY tanımlı değil.' };
   }
+  const hamFoto = String(b64 || '').replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '').trim();
+  if (!hamFoto) {
+    return { ok: false, hata: 'Fotoğraf verisi boş.' };
+  }
   const prompt = 'Bu fotoğrafta plastik bidon üzerindeki Türkçe etiketleri oku. QR kodlu etiketi yok say. Sadece şu JSON formatında döndür: {"urun":"","tarih":"GG.AA.YYYY","kisi":"","mense":"","etiket":"kucuk|buyuk|yok","guven":"yuksek|dusuk"}';
   const resp = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post',
@@ -330,7 +366,7 @@ function etiketOkuAI(b64, props) {
       messages: [{
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: String(b64 || '') } },
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: hamFoto } },
           { type: 'text', text: prompt }
         ]
       }]
@@ -343,5 +379,6 @@ function etiketOkuAI(b64, props) {
     return { ok: false, hata: (data.error && data.error.message) || ('AI API hatası: ' + code) };
   }
   const metin = (data.content || []).map(function(c) { return c.text || ''; }).join('').replace(/```json|```/g, '').trim();
-  return { ok: true, veri: JSON.parse(metin) };
+  const jsonMatch = metin.match(/\{[\s\S]*\}/);
+  return { ok: true, veri: JSON.parse(jsonMatch ? jsonMatch[0] : metin) };
 }
