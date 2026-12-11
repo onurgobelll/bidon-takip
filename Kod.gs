@@ -1,5 +1,5 @@
 /**
- * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.60
+ * Yakamoz Bidon Takip — Sunucu Tarafı (Google Apps Script) v6.61
  * - Okuma (islem: 'liste') KİLİTSİZ çalışır: asla "Kilitleme zaman aşımı" vermez, 9.600+ satırı ~1-2 sn'de okur.
  * - Saf JS UTC+3 tarih dönüştürme (Utilities.formatDate darboğazı tamamen kaldırıldı).
  * - Yazma işlemlerinde tüm 9.600 satır yerine YALNIZCA değişen satırlar güncellenir (~0.3-1 sn).
@@ -9,8 +9,7 @@
 
 const TZ = 'Europe/Istanbul';
 const TZ_OFFSET_MS = 3 * 60 * 60 * 1000; // Türkiye kalıcı UTC+3
-const AI_MODEL_HIZLI = 'claude-haiku-5-5';   // önce hızlı model
-const AI_MODEL_GUCLU = 'claude-sonnet-5-5';  // belirsizse güçlü model
+const AI_MODEL = 'claude-sonnet-4-5';
 
 function doPost(e) {
   try {
@@ -28,7 +27,7 @@ function doPost(e) {
 
     const islem = String(g.islem || '').trim();
     if (islem === 'oku') {
-      return jsonCevap(etiketOkuAI(g.foto, props, g));
+      return jsonCevap(etiketOkuAI(g.foto, props));
     }
 
     // OKUMA (liste): KİLİT ALMAZ — gizli sekme veya çoklu cihaz aynı anda anında okuyabilir
@@ -67,7 +66,7 @@ function doPost(e) {
 }
 
 function doGet() {
-  return jsonCevap({ ok: true, surum: 'v6.63' });
+  return jsonCevap({ ok: true, surum: 'v6.61' });
 }
 
 function tabloAc(props) {
@@ -590,79 +589,41 @@ function qrBasimKaydet(ss, g) {
   return { ok: true };
 }
 
-function etiketOkuAI(b64, props, g) {
+function etiketOkuAI(b64, props) {
   const apiKey = (props.getProperty('ANTHROPIC_API_KEY') || '').trim();
-  if (!apiKey) return { ok: false, hata: 'Sunucuda ANTHROPIC_API_KEY tanımlı değil.' };
-  if (!b64) return { ok: false, hata: 'Fotoğraf boş geldi.' };
-  g = g || {};
-  const liste = function(a, n) { return (Array.isArray(a) ? a : []).map(String).filter(Boolean).slice(0, n).join(', '); };
-  const prompt =
-    'Yakamoz turşu tesisinde plastik bidon üzerindeki Türkçe etiketleri oku. İki tür etiket olabilir: ' +
-    'KÜÇÜK etiket (ürün adı, tarih, kişi adı) ve BÜYÜK etiket (menşe/şehir). QR kodlu etiketi yok say.\n' +
-    'Kurallar: Sadece fotoğrafta gerçekten görünen metni yaz; tahmin etme, görmediğin alanı boş bırak. ' +
-    'Tarihi GG.AA.YYYY yaz (iki haneli yıl ise 20YY). Harfleri dikkatle ayır (İ/I, Ş/S, Ğ/G, Ü/U, Ö/O, Ç/C). ' +
-    'Okuduğun metin aşağıdaki bilinen listelerden birine açıkça benziyorsa listedeki yazımı kullan; benzemiyorsa okuduğun gibi yaz.\n' +
-    'Bilinen ürünler: ' + liste(g.urunler, 150) + '\n' +
-    'Bilinen kişiler: ' + liste(g.kisiler, 60) + '\n' +
-    'Bilinen menşeler: ' + liste(g.menseler, 100) + '\n' +
-    'etiket: sadece küçük etiket okunduysa "kucuk", sadece büyük etiket okunduysa "buyuk", ikisi de ya da etiket okunmadıysa uygun olanı seç, hiç etiket yoksa "yok". ' +
-    'guven: tüm alanlar net okunduysa "yuksek", herhangi biri belirsizse "dusuk".';
-  const arac = {
-    name: 'etiket_kaydet',
-    description: 'Okunan bidon etiket bilgisini kaydet.',
-    input_schema: {
-      type: 'object',
-      properties: {
-        urun: { type: 'string' }, tarih: { type: 'string' }, kisi: { type: 'string' }, mense: { type: 'string' },
-        etiket: { type: 'string', enum: ['kucuk', 'buyuk', 'yok'] },
-        guven: { type: 'string', enum: ['yuksek', 'dusuk'] }
-      },
-      required: ['urun', 'tarih', 'kisi', 'mense', 'etiket', 'guven']
-    }
-  };
-  const sor = function(model) {
-    const resp = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-      payload: JSON.stringify({
-        model: model, max_tokens: 300, temperature: 0,
-        tools: [arac], tool_choice: { type: 'tool', name: 'etiket_kaydet' },
-        messages: [{ role: 'user', content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: String(b64) } },
-          { type: 'text', text: prompt }
-        ] }]
-      })
-    });
-    const code = resp.getResponseCode();
-    let data = {};
-    try { data = JSON.parse(resp.getContentText() || '{}'); } catch (e) {}
-    if (code < 200 || code >= 300) return { hata: (data.error && data.error.message) || ('AI API hatası: ' + code) };
-    const blok = (data.content || []).filter(function(c) { return c.type === 'tool_use'; })[0];
-    if (!blok || !blok.input) return { hata: 'Etiket okunamadı, tekrar dene.' };
-    return { veri: etiketDogrula(blok.input) };
-  };
-  const yeterli = function(v) { return v.etiket === 'yok' || (v.guven === 'yuksek' && v.urun && v.tarih); };
-  // Hızlı model önce; belirsizse güçlü modele yükselt. Hızlı model hata verirse doğrudan güçlüye geç.
-  let r = sor(AI_MODEL_HIZLI);
-  if (r.hata || !yeterli(r.veri)) {
-    const r2 = sor(AI_MODEL_GUCLU);
-    if (!r2.hata) r = r2;
+  if (!apiKey) {
+    return { ok: false, hata: 'Sunucuda ANTHROPIC_API_KEY tanımlı değil.' };
   }
-  return r.hata ? { ok: false, hata: r.hata } : { ok: true, veri: r.veri };
-}
-
-function etiketDogrula(v) {
-  const s = function(x) { return String(x == null ? '' : x).trim(); };
-  const o = { urun: s(v.urun), tarih: s(v.tarih), kisi: s(v.kisi), mense: s(v.mense), etiket: v.etiket || 'yok', guven: v.guven || 'dusuk' };
-  const m = /^(\d{1,2})[.\/\-](\d{1,2})[.\/\-](\d{2}|\d{4})$/.exec(o.tarih);
-  if (m) {
-    const yil = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
-    const ay = Number(m[2]), gun = Number(m[1]);
-    const bu = new Date().getFullYear();
-    if (ay >= 1 && ay <= 12 && gun >= 1 && gun <= 31 && yil >= bu - 3 && yil <= bu + 1) {
-      o.tarih = ('0' + gun).slice(-2) + '.' + ('0' + ay).slice(-2) + '.' + yil;
-    } else { o.guven = 'dusuk'; }
-  } else if (o.tarih) { o.guven = 'dusuk'; }
-  if (o.etiket !== 'yok' && (!o.urun || !o.tarih)) o.guven = 'dusuk';
-  return o;
+  const prompt = 'Bu fotoğrafta plastik bidon üzerindeki Türkçe etiketleri oku. QR kodlu etiketi yok say. Sadece şu JSON formatında döndür: {"urun":"","tarih":"GG.AA.YYYY","kisi":"","mense":"","etiket":"kucuk|buyuk|yok","guven":"yuksek|dusuk"}';
+  const resp = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01'
+    },
+    payload: JSON.stringify({
+      model: AI_MODEL,
+      max_tokens: 400,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: String(b64 || '') } },
+          { type: 'text', text: prompt }
+        ]
+      }]
+    }),
+    muteHttpExceptions: true
+  });
+  const code = resp.getResponseCode();
+  const data = JSON.parse(resp.getContentText() || '{}');
+  if (code < 200 || code >= 300) {
+    return { ok: false, hata: (data.error && data.error.message) || ('AI API hatası: ' + code) };
+  }
+  const metin = (data.content || []).map(function(c) { return c.text || ''; }).join('').replace(/```json|```/g, '').trim();
+  try {
+    return { ok: true, veri: JSON.parse(metin) };
+  } catch (e) {
+    return { ok: false, hata: 'Etiket okunamadı, tekrar dene.' };
+  }
 }
