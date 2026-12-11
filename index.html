@@ -476,16 +476,6 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar summary::after{content:"＋";font-size:16px;color:var(--tuz)}
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
-
-/* ---- v6.53 Pro: Hızlı Okuma Cihazı & Şifreli Yönetim Kilidi ---- */
-.cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
-.cihaz-mod-bar b{color:var(--tuz)}
-.cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
-.saha-kilitli #uretimdeKullanilanKart,
-.saha-kilitli #duzeltmeKarti,
-.saha-kilitli .stock-export,
-.saha-kilitli #otoKasaKart{display:none!important}
-
 </style>
 </head>
 <body>
@@ -516,6 +506,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       <option value="yonetim">Yönetim: tam veri (telefon / bilgisayar)</option>
       <option value="saha">Saha: hızlı, sadece son 3 gün (el terminali)</option>
     </select>
+    <button type="button" class="ikincil" id="yenileBtn" style="margin-top:10px">↻ Verileri şimdi yenile</button>
     <button type="button" class="ikincil" id="sunucuTestBtn" style="margin-top:10px;border-color:var(--bidon);color:var(--bidon)">🔌 Sunucu Bağlantısını Test Et</button>
     <div id="sunucuTestSonuc" class="kucuk" style="margin-top:6px"></div>
     <button class="ikincil" id="ocrTest" style="margin-top:10px">Etiket okuyucuyu dene</button>
@@ -535,13 +526,6 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 
   <!-- GİRİŞ (foto) -->
   <section id="sGiris">
-    <div class="cihaz-mod-bar" id="cihazModBar">
-      <div>📱 Mod: <b id="aktifModEtiketi">Hızlı Saha Okuma</b> <span class="kucuk" id="aktifModAlt" style="font-size:11px">· Yüksek hız & kompakt veri</span></div>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="ikincil" id="sahaHizModBtn">⚡ Saha Okuma</button>
-        <button type="button" class="ikincil" id="yonetimAcBtn">🔐 Şifreli Yönetim</button>
-      </div>
-    </div>
     <div class="dashboard-head"><div><div class="eyebrow">SAHA OPERASYONLARI</div><div class="dashboard-title">Operasyon özeti</div><div class="dashboard-date" id="dashboardDate">Güncel durum</div></div><span class="live-dot">CANLI STOK</span></div>
     <div class="metric-grid" aria-label="Güncel özet">
       <div class="metric" role="button" tabindex="0" data-dash-go="toplam"><div class="metric-label">Tesiste toplam</div><div class="metric-value" id="statTotal">–</div><div class="metric-sub">aktif stok <span>Detay ›</span></div></div>
@@ -2052,9 +2036,9 @@ async function kuyrukGonder(){
     }
   } finally { kuyrukCalisiyor = false; }
   if(tekrar) setTimeout(kuyrukGonder, 1500);
-  else if(!kuyruk().length && Date.now() - sonSunucuSenkron > 60000) sunucuSessizCek();
+  else if(!SAHA() && !kuyruk().length && Date.now() - sonSunucuSenkron > 60000) sunucuSessizCek();
 }
-window.addEventListener('online', () => { kuyrukGonder(); yukle(); });
+window.addEventListener('online', () => { kuyrukGonder(); if(!SAHA()) yukle(); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden){ kuyrukGonder(); } });
 setInterval(kuyrukGonder, 15000);
 $('kuyrukBanner').onclick = e => {
@@ -2079,7 +2063,7 @@ async function sunucuSessizCek(){
     const j = await gonder(listeIstek());
     DB = listeCoz(j);
     kullanimKilidiUygula(DB);
-    sonSunucuSenkron = Date.now();
+    sonSunucuSenkron = Date.now(); try{ localStorage.setItem('bt_sonsenkron', String(sonSunucuSenkron)); }catch(e){}
     yerelDbYaz(DB);
     yenileUI();
     return true;
@@ -2097,10 +2081,13 @@ function listeCoz(j){
   return { bidonlar:b, hareketler:j.hareketler || [], sonNo:j.sonNo || {}, araliklar:j.araliklar || [], urunler:j.urunler || [] };
 }
 let _dbT = null, _uiT = null, _kgT = null;
-function yerelDbYazGec(){ clearTimeout(_dbT); _dbT = setTimeout(() => { _dbT = null; yerelDbYaz(DB); }, 1500); }
-function yenileUIGec(){ clearTimeout(_uiT); _uiT = setTimeout(yenileUI, 200); }
+let _dbBekliyor = false, _uiBekliyor = false;
+function yerelDbYazGec(){ if(SAHA() && akim){ _dbBekliyor = true; return; } clearTimeout(_dbT); _dbT = setTimeout(() => { _dbT = null; yerelDbYaz(DB); }, 1500); }
+function yenileUIGec(){ if(SAHA() && akim){ _uiBekliyor = true; return; } clearTimeout(_uiT); _uiT = setTimeout(yenileUI, 200); }
+setInterval(() => { if(akim) return; if(_uiBekliyor){ _uiBekliyor = false; yenileUI(); } if(_dbBekliyor){ _dbBekliyor = false; yerelDbYazGec(); } }, 2000);
+document.addEventListener('visibilitychange', () => { if(document.hidden && (_dbBekliyor || _dbT)){ _dbBekliyor = false; clearTimeout(_dbT); _dbT = null; try{ yerelDbYaz(DB); }catch(e){} } });
 function kuyrukGonderGec(){ if(_kgT) return; _kgT = setTimeout(() => { _kgT = null; kuyrukGonder(); }, 800); }
-window.addEventListener('pagehide', () => { if(_dbT){ clearTimeout(_dbT); _dbT = null; try{ yerelDbYaz(DB); }catch(e){} } });
+window.addEventListener('pagehide', () => { if(_dbT || _dbBekliyor){ clearTimeout(_dbT); _dbT = null; _dbBekliyor = false; try{ yerelDbYaz(DB); }catch(e){} } });
 function kuyrukBirlestir(k){
   const t = k[0];
   if(!t || t.deneme || t.hata || t.islem !== 'islem') return;
@@ -2151,11 +2138,12 @@ async function yukle(){
     await kuyrukGonder();
     if(kuyruk().length){ yenileUI(); return; }
   }
+  if(SAHA() && DB && DB.bidonlar && DB.bidonlar.length && (Date.now() - Number(localStorage.getItem('bt_sonsenkron') || 0)) < 1800000){ yenileUI(); return; }
   try{
     const j = await gonder(listeIstek());
     DB = listeCoz(j);
     kullanimKilidiUygula(DB);
-    sonSunucuSenkron = Date.now();
+    sonSunucuSenkron = Date.now(); try{ localStorage.setItem('bt_sonsenkron', String(sonSunucuSenkron)); }catch(e){}
     yerelDbYaz(DB);
     if(($('durum').textContent || '').includes('Veri yüklenemedi') || ($('durum').textContent || '').includes('Çevrimdışı')) mesaj('durum', '');
     yenileUI();
@@ -2176,7 +2164,7 @@ async function yukle(){
 }
 // 3-4 cihaz aynı anda çalışırken ekranların kendiliğinden güncel kalması için 25 sn'de bir sessiz senkronizasyon
 setInterval(() => {
-  if(!document.hidden && !akim && !sayimAkim && !sorguAkim && !liste.length && (!SAHA() || Date.now() - sonSunucuSenkron > 240000)){
+  if(!document.hidden && !akim && !sayimAkim && !sorguAkim && !liste.length && !SAHA()){
     sunucuSessizCek();
   }
 }, 90000);
@@ -2355,77 +2343,6 @@ function sekme(ad){
   if(ad === 'QR'){ qrSonGoster(); qrOnizle(); }
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
-
-/* ---- v6.53 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
-const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
-function yonetimKilitAcikMi(){
-  return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
-}
-function modEtiketGuncelle(){
-  const saha = SAHA();
-  const kilitAcik = yonetimKilitAcikMi();
-  document.body.classList.toggle('saha-kilitli', saha && !kilitAcik);
-  if($('aktifModEtiketi')){
-    $('aktifModEtiketi').textContent = saha
-      ? (kilitAcik ? 'Saha + Yönetim Açık' : 'Hızlı Saha Okuma')
-      : 'Tam Merkez Modu';
-  }
-  if($('aktifModAlt')){
-    $('aktifModAlt').textContent = saha
-      ? (kilitAcik ? '· Tüm stok ve üretim araçları açık' : '· Kamera ve kayıt odaklı hızlı mod')
-      : '· Tüm geçmiş ve stok panelleri aktif';
-  }
-}
-function sifreKontrolVeYonetimAc(hedefSekme){
-  if(!SAHA() || yonetimKilitAcikMi()){
-    sessionStorage.setItem(YONETIM_KILIT_KEY, '1');
-    modEtiketGuncelle();
-    return true;
-  }
-  const girilen = prompt('Yönetim / Stok / Üretim ekranını açmak için sunucu şifresini girin:');
-  if(girilen === null) return false;
-  const temiz = String(girilen).trim();
-  const dogru = (AYAR.sifre || '').trim();
-  if((dogru && temiz === dogru) || (!dogru && temiz.length >= 2)){
-    if(!dogru){
-      AYAR.sifre = temiz;
-      localStorage.setItem('bt_sifre', temiz);
-    }
-    sessionStorage.setItem(YONETIM_KILIT_KEY, '1');
-    modEtiketGuncelle();
-    return true;
-  }
-  alert('Şifre hatalı.');
-  return false;
-}
-const _eskiSekme = sekme;
-sekme = function(ad){
-  if((ad === 'Uretim' || ad === 'Stok' || ad === 'QR') && SAHA() && !yonetimKilitAcikMi()){
-    if(!sifreKontrolVeYonetimAc(ad)) return;
-  }
-  _eskiSekme(ad);
-  modEtiketGuncelle();
-};
-Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
-if($('sahaHizModBtn')){
-  $('sahaHizModBtn').onclick = () => {
-    AYAR.mod = 'saha';
-    localStorage.setItem('bt_mod', 'saha');
-    sessionStorage.removeItem(YONETIM_KILIT_KEY);
-    modEtiketGuncelle();
-    sekme('Toplu');
-    modSec('GIRIS');
-  };
-}
-if($('yonetimAcBtn')){
-  $('yonetimAcBtn').onclick = () => {
-    if(sifreKontrolVeYonetimAc('Stok')){
-      sekme('Stok');
-    }
-  };
-}
-modEtiketGuncelle();
-
 
 /* ---------- görsel / QR okuma (foto) ---------- */
 function gorselYukle(dosya){
@@ -2779,7 +2696,7 @@ async function etiketIsle(){
       o.etiket = { durum:'okunuyor' }; listeCizGuvenli();
       try{
         const jpg = AYAR.okuma === 'ai' ? it.kare.toDataURL('image/jpeg', 0.80) : '';
-        const res = (await zamanAsimi(etiketOku(it.kare, jpg, { maxOcr: 2, maxAday: 2, genislik: SAHA() ? 380 : 440, hizli: true, iptal: () => !liste.includes(o) }), SAHA() ? 12000 : 5000, 'zaman aşımı')).veri;
+        const res = (await zamanAsimi(etiketOku(it.kare, jpg, { maxOcr: SAHA() ? 1 : 2, maxAday: SAHA() ? 1 : 2, genislik: SAHA() ? 380 : 440, hizli: true, iptal: () => !liste.includes(o) }), SAHA() ? 12000 : 5000, 'zaman aşımı')).veri;
         const elle = elleOrtakEtiket() || {};
         const okunanTarih = (res && res.tarih) ? res.tarih : (elle.tarih || '');
         const okunanUrun = (res && res.urun) ? urunNorm(res.urun) : (elle.urun || (okunanTarih && sonOkunanEtiket ? sonOkunanEtiket.urun : ''));
@@ -3839,6 +3756,7 @@ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.ser
 })();
 kuyrukGoster(); kuyrukGonder(); yukle(); qrOnizle();
 $('ocrYeniden').onclick = () => { OCR.durum = 'bekliyor'; tessHazir().catch(e => console.warn(e)); ocrDurumGuncelle(); };
+if($('yenileBtn')) $('yenileBtn').onclick = () => { localStorage.removeItem('bt_sonsenkron'); ayarGorunum(false); yukle(); };
 if($('sunucuTestBtn')){
   $('sunucuTestBtn').onclick = async () => {
     const s = $('sunucuTestSonuc');
