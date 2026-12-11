@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.46 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.47 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -481,7 +481,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.46 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.47 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2033,8 +2033,10 @@ $('kuyrukBanner').onclick = e => {
   }
 };
 
+let senkronDevamEdiyor = false;
 async function sunucuSessizCek(){
-  if(!baglantiHazir() || !navigator.onLine || kuyruk().length) return false;
+  if(senkronDevamEdiyor || !baglantiHazir() || !navigator.onLine || kuyruk().length) return false;
+  senkronDevamEdiyor = true;
   try{
     const j = await gonder({ islem:'liste' });
     DB = { bidonlar:j.bidonlar, hareketler:j.hareketler, sonNo:j.sonNo || {}, araliklar:j.araliklar || [], urunler:j.urunler || [] };
@@ -2044,6 +2046,7 @@ async function sunucuSessizCek(){
     yenileUI();
     return true;
   }catch(e){ return false; }
+  finally{ senkronDevamEdiyor = false; }
 }
 
 async function islemYap(tip, kayitlar, parti, istekId, neden){
@@ -2054,12 +2057,18 @@ async function islemYap(tip, kayitlar, parti, istekId, neden){
     kaynak: k.kaynak ? `${k.kaynak}|${CIHAZ_KODU}` : CIHAZ_KODU
   }));
   const g = { islem:'islem', tip, kayitlar:damgaliKayitlar, parti: parti || '', neden: neden || '', operator: op, istekId: idKod };
-  // Hızlı kayıt: Toplu girişte ağ beklemesini kaldırmak için yazma öncesi tam liste çekmeyi CIKIS/IADE/TASI ile sınırla; GIRIS'te yerel anında işleyip arkada senkronla
-  if(tip !== 'GIRIS' && navigator.onLine && !kuyruk().length && (Date.now() - sonSunucuSenkron > 4000)){
-    await sunucuSessizCek();
-  }
   try{
-    const s = await gonder(g);
+    let s;
+    try{
+      s = await gonder(g);
+    }catch(ilkHata){
+      if(ilkHata && !ilkHata.ag && /kilit|lock/i.test(String(ilkHata.message || ''))){
+        await new Promise(res => setTimeout(res, 2200));
+        s = await gonder(g);
+      } else {
+        throw ilkHata;
+      }
+    }
     const atl = new Set((s.atlanan || []).map(a => String(a.id)));
     const islenenler = damgaliKayitlar.filter(k => !atl.has(String(k.id)));
     if(tip === 'GIRIS' || tip === 'IADE') kullanimKilidiKaldir(islenenler.map(k => k.id));
@@ -2067,8 +2076,8 @@ async function islemYap(tip, kayitlar, parti, istekId, neden){
     sonSunucuSenkron = Date.now();
     yerelDbYaz(DB);
     yenileUI();
-    // Arka planda diğer cihazların eşzamanlı kayıtlarını birleştirmek için kısa gecikmeyle sessiz senkron yap
-    setTimeout(() => { sunucuSessizCek(); }, 1800);
+    // Arka planda diğer cihazların eşzamanlı kayıtlarını birleştirmek için sessiz senkron yap
+    setTimeout(() => { sunucuSessizCek(); }, 3000);
     return s;
   }catch(e){
     if(!e.ag) throw e;
@@ -2128,7 +2137,7 @@ setInterval(() => {
   if(!document.hidden && !akim && !sayimAkim && !sorguAkim && !liste.length){
     sunucuSessizCek();
   }
-}, 25000);
+}, 90000);
 function yenileUI(){
   $('urunListe').innerHTML = urunListesi().map(u => `<option>${esc(u)}</option>`).join('');
   const bolgeler = bolgeListesi();
