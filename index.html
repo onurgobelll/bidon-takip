@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.58 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.60 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.58 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.60 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.58 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.60 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2081,8 +2081,24 @@ async function gonder(g){
 async function api(g){ return gonder(g); }
 
 /* ---- internet yokken bekleyen işlemler ---- */
-const kuyruk = () => JSON.parse(localStorage.getItem('bt_kuyruk') || '[]');
-function kuyrukYaz(k){ localStorage.setItem('bt_kuyruk', JSON.stringify(k)); kuyrukGoster(); }
+const kuyruk = () => {
+  try{
+    const d = JSON.parse(localStorage.getItem('bt_kuyruk') || '[]');
+    return Array.isArray(d) ? d : [];
+  }catch(e){ return []; }
+};
+function kuyrukYaz(k){
+  try{
+    localStorage.setItem('bt_kuyruk', JSON.stringify(k));
+  }catch(e){
+    console.warn('kuyrukYaz hatasi:', e);
+    try{
+      const kirpilmis = (k || []).slice(-20);
+      localStorage.setItem('bt_kuyruk', JSON.stringify(kirpilmis));
+    }catch(e2){ console.warn('kuyrukYaz yedek hatasi:', e2); }
+  }
+  kuyrukGoster();
+}
 function kuyrukGoster(){
   const k = kuyruk(), b = $('kuyrukBanner');
   b.classList.toggle('gizle', !k.length);
@@ -2104,7 +2120,7 @@ async function kuyrukGonder(){
       await new Promise(r => setTimeout(r, 0));
       try{
         const s = await gonder(g);
-        if(s.atlanan && s.atlanan.length) alert(`Bekleyen işlemde ${s.atlanan.length} bidon atlandı (sunucudaki durum farklı): ` + s.atlanan.map(a => a.id + ' – ' + a.neden).join('; '));
+        if(s.atlanan && s.atlanan.length) console.warn('Kuyrukta atlanan bidonlar:', s.atlanan);
         k = kuyruk();
         const i = k.findIndex(x => x.istekId === g.istekId);
         if(i > -1){ k.splice(i, 1); kuyrukYaz(k); }
@@ -2430,7 +2446,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.58 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.60 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -3187,13 +3203,14 @@ $('tKaydet').onclick = async () => {
     const ek = tmod === 'GIRIS' ? '' : $('cNot').value.trim();
     const s = await islemYap(tmod, kay, tmod === 'CIKIS' ? ek : '', bekleyen.id, tmod === 'IADE' ? ek : '');
     if(!s.beklemede) bekleyen = null;
-    const atl = new Map((s.atlanan || []).map(a => [String(a.id), a.neden]));
+    const islenenAdet = (s && typeof s.islenen === 'number') ? s.islenen : gidecek.length;
+    const atl = new Map(((s && s.atlanan) || []).map(a => [String(a.id), a.neden]));
     liste = liste.filter(o => atl.has(o.id) || o.tur === 'kayitsiz').map(o => atl.has(o.id) ? { ...o, tur:'uyari', mesaj:atl.get(o.id) } : o);
-    let msg = `${s.islenen} bidon için ${ISLEM_AD[tmod].toLocaleLowerCase('tr-TR')} kaydedildi.`;
+    let msg = `${islenerAdet} bidon için ${ISLEM_AD[tmod].toLocaleLowerCase('tr-TR')} kaydedildi.`;
     msg += ' Cihaza kaydedildi, sunucuya arka planda gönderiliyor.';
     if(atl.size) msg += ` ${atl.size} bidon atlandı (listede, nedeni yazıyor).`;
     mesaj('tDurum', msg, (atl.size || s.beklemede) ? 'uyari' : 'bilgi');
-    if($('camWrap') && !$('camWrap').classList.contains('gizle')) camBildir(atl.size ? 'warn' : 'ok', '✓ Kaydedildi: ' + s.islenen + ' bidon', atl.size ? atl.size + ' atlandı' : 'Kamera açık, devam edebilirsin');
+    if($('camWrap') && !$('camWrap').classList.contains('gizle')) camBildir(atl.size ? 'warn' : 'ok', '✓ Kaydedildi: ' + islenenAdet + ' bidon', atl.size ? atl.size + ' atlandı' : 'Kamera açık, devam edebilirsin');
   }catch(err){ mesaj('tDurum', err.message, 'hata'); }
   if($('tKaydet') && $('tKaydet').disabled && !liste.some(o => o.tur === 'kayitsiz' || o.tur === 'uyari')){
     liste = [];

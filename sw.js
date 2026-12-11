@@ -1,4 +1,4 @@
-const CACHE = 'bidon-v6.58';
+const CACHE = 'bidon-v6.60';
 const DOSYALAR = [
   './',
   './index.html',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.hostname.includes('script.google.com') || u.hostname.includes('googleusercontent.com')) return;
   const ag = fetch(e.request, { cache: 'no-store' }).then(r => {
-    if (r && r.status === 200) {
+    if (r && (r.status === 200 || r.type === 'opaque')) {
       const kopya = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, kopya)).catch(err => console.warn('SW put hatasi:', err));
     }
