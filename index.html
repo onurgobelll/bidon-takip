@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.79 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.80 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.79 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.80 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.79 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.80 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1774,12 +1774,20 @@ function mevcutEnBuyukSeriSira(bazTarih, haricIdSet, urun){
 function seriNoOtomatikDoldur(kayitlar){
   const guncellenenIdler = new Set(kayitlar.map(k => String(k.id)));
   const sayacHarita = {};
+  const maksSiraHarita = {};
   const kullanilanSeriler = new Set();
   (DB.bidonlar || []).forEach(b => {
     if(guncellenenIdler.has(String(b.id))) return;
     const uN = urunNorm(b.urun);
     const tStr = String(b.tarih || '').trim();
-    if(tStr) kullanilanSeriler.add(`${uN}|${tStr}`);
+    if(tStr){
+      kullanilanSeriler.add(`${uN}|${tStr}`);
+      const bc = seriNoCoz(tStr);
+      if(bc && bc.sira){
+        const bKey = `${uN}|${bc.bazTarih}`;
+        if(!maksSiraHarita[bKey] || bc.sira > maksSiraHarita[bKey]) maksSiraHarita[bKey] = bc.sira;
+      }
+    }
   });
   return kayitlar.map((k) => {
     const ham = (k.tarih || '').trim();
@@ -1796,7 +1804,7 @@ function seriNoOtomatikDoldur(kayitlar){
       }
     }
     if(sayacHarita[anahtar] === undefined){
-      sayacHarita[anahtar] = (c.sira !== null) ? (c.sira - 1) : mevcutEnBuyukSeriSira(c.bazTarih, guncellenenIdler, uNorm);
+      sayacHarita[anahtar] = (c.sira !== null) ? (c.sira - 1) : (maksSiraHarita[anahtar] || 0);
     }
     let yeniSeriNo = '';
     for(let adim = 0; adim < 2000; adim++){
@@ -2515,7 +2523,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.79 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.80 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -3273,13 +3281,28 @@ $('tGeri').onclick = () => { if(liste.length){ liste.shift(); listeCiz(); } };
 $('kamAc').onclick = kameraAc; $('kamKapat').onclick = kameraDurdur;
 
 let bekleyen = null; // aynı liste tekrar gönderilirse aynı istek numarası (çift kayıt olmasın)
-const girisKaydi = (o, ortak) => {                      // bidonun kendi etiket bilgisi önce, yoksa ortak bilgi, yoksa kişi listesinden en yakın eşleşen
+const girisKaydi = (o, ortak, kisiBaglam) => {         // bidonun kendi etiket bilgisi önce, yoksa ortak bilgi, yoksa kişi listesinden en yakın eşleşen
   const e = (o.etiket && o.etiket.durum === 'tamam') ? o.etiket : {};
   const tarih = e.tarih && trToISO(e.tarih) ? e.tarih : '';
+  const sonTarih = tarih || ortak.tarih;
   const urun = e.urun || ortak.urun;
   const mense = e.mense || ortak.mense;
-  const kisi = trBuyuk(e.kisi || ortak.kisi) || enYakinKisiSec('', urun, tarih || ortak.tarih, mense, kisiListesi());
-  return { id:o.id, urun, tarih:tarih || ortak.tarih, kisi, mense, bolge:ortak.bolge, kaynak:e.durum === 'tamam' ? 'toplu-etiket' : 'toplu' };
+  let kisi = trBuyuk(e.kisi || ortak.kisi);
+  if(!kisi){
+    if(kisiBaglam){
+      const kKey = `${urun || ''}|${sonTarih || ''}|${mense || ''}`;
+      if(kisiBaglam.onbellek.has(kKey)){
+        kisi = kisiBaglam.onbellek.get(kKey);
+      } else {
+        if(!kisiBaglam.liste) kisiBaglam.liste = kisiListesi();
+        kisi = enYakinKisiSec('', urun, sonTarih, mense, kisiBaglam.liste);
+        kisiBaglam.onbellek.set(kKey, kisi);
+      }
+    } else {
+      kisi = enYakinKisiSec('', urun, sonTarih, mense, kisiListesi());
+    }
+  }
+  return { id:o.id, urun, tarih:sonTarih, kisi, mense, bolge:ortak.bolge, kaynak:e.durum === 'tamam' ? 'toplu-etiket' : 'toplu' };
 };
 $('tKaydet').onclick = async () => {
   if(!liste.length) return;
@@ -3290,9 +3313,18 @@ $('tKaydet').onclick = async () => {
     const ortakKisi = trBuyuk($('cKisi').value);
     if(ortakKisi) kisiListesineEkle(ortakKisi);
     ortak = { urun, tarih, kisi:ortakKisi, mense:trBuyuk($('cMense').value) };
-    const eksik = liste.filter(o => o.tur !== 'kayitsiz' && !girisKaydi(o, ortak).urun);
+    const eksik = liste.filter(o => {
+      if(o.tur === 'kayitsiz') return false;
+      const e = (o.etiket && o.etiket.durum === 'tamam') ? o.etiket : {};
+      return !(e.urun || ortak.urun);
+    });
     if(eksik.length){ mesaj('tDurum', `${eksik.length} bidonun ürün bilgisi yok (${eksik.map(x=>x.id).slice(0,3).join(', ')}). Kamerayı etikete tekrar tut, satırdaki ✎ ile yaz ya da "Ortak ürün" gir.`, 'hata'); return; }
-    const tarihEksik = liste.filter(o => o.tur !== 'kayitsiz' && !girisKaydi(o, ortak).tarih);
+    const tarihEksik = liste.filter(o => {
+      if(o.tur === 'kayitsiz') return false;
+      const e = (o.etiket && o.etiket.durum === 'tamam') ? o.etiket : {};
+      const t = (e.tarih && trToISO(e.tarih)) ? e.tarih : ortak.tarih;
+      return !t;
+    });
     if(tarihEksik.length){ mesaj('tDurum', `${tarihEksik.length} bidonun TARİH / SERİ NO bilgisi okunamadı (${tarihEksik.map(x=>x.id).slice(0,3).join(', ')}). Kamerayı o bidonun etiketine tekrar tut ya da satırdaki ✎ ile tarihini yaz.`, 'hata'); return; }
     const bek = liste.filter(o => o.tur !== 'kayitsiz' && o.etiket && (o.etiket.durum === 'bekliyor' || o.etiket.durum === 'okunuyor')).length;
     if(bek && !confirm(`${bek} bidonun etiketi hâlâ okunuyor. Beklemeden, okunamayanlar ortak bilgiyle kaydedilsin mi?\n(Tamam = şimdi kaydet, İptal = bekle)`)) return;
@@ -3304,11 +3336,14 @@ $('tKaydet').onclick = async () => {
   const ks = liste.length - gidecek.length;
   if(!gidecek.length){ mesaj('tDurum', 'Listedeki bidonların hiçbiri kayıtlı değil. Önce Giriş modunda kaydet.', 'hata'); return; }
   if(ks && !confirm(`${ks} bidon sistemde kayıtlı değil, bunlar kaydedilmeyecek (önce Giriş). Diğer ${gidecek.length} bidon kaydedilsin mi?`)) return;
-  const hamKay = gidecek.slice().reverse().map(o => tmod === 'GIRIS' ? girisKaydi(o, ortak) : { id:o.id, ...ortak, kaynak:'toplu' });
+  $('tKaydet').disabled = true;
+  $('tKaydet').textContent = 'Kaydediliyor…';
+  await new Promise(r => setTimeout(r, 0));
+  const kisiBaglam = (tmod === 'GIRIS') ? { liste: null, onbellek: new Map() } : null;
+  const hamKay = gidecek.slice().reverse().map(o => tmod === 'GIRIS' ? girisKaydi(o, ortak, kisiBaglam) : { id:o.id, ...ortak, kaynak:'toplu' });
   const kay = tmod === 'GIRIS' ? seriNoOtomatikDoldur(hamKay) : hamKay;
   const imza = tmod + '|' + bolge + '|' + JSON.stringify(kay);
   if(!bekleyen || bekleyen.imza !== imza) bekleyen = { imza, id:yeniId() };
-  $('tKaydet').disabled = true;
   try{
     const ek = tmod === 'GIRIS' ? '' : $('cNot').value.trim();
     const s = await islemYap(tmod, kay, tmod === 'CIKIS' ? ek : '', bekleyen.id, tmod === 'IADE' ? ek : '');
