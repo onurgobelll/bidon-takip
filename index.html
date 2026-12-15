@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.80 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.81 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.80 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.81 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.80 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.81 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -2523,7 +2523,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.80 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.81 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -4422,17 +4422,31 @@ function kullanimExcelSayfalari(listeKayit){
   ];
 }
 
+let _kullanimIzleyici = null;
 async function uretimKullanildiOnayla(hedefMod, mesajId){
   const { tumUretim, oncekiUretim } = uretimGruplari();
-  const hedefListe = (hedefMod === 'onceki') ? oncekiUretim : tumUretim;
+  const hedefListe = ((hedefMod === 'onceki') ? oncekiUretim : tumUretim).slice();
   const hedefAd = (hedefMod === 'onceki') ? 'önceki günlerden kalan' : 'üretimdeki tüm';
   const mId = mesajId || 'uDurumMesaj';
   if(!hedefListe.length){
     mesaj(mId, (hedefMod === 'onceki') ? 'Önceki günlerden kalan üretim bidonu bulunmuyor.' : 'Üretimde bekleyen bidon bulunmuyor.', 'bilgi');
     return;
   }
+  const PAKET_BOYUTU = 50;
+  const toplamAdet = hedefListe.length;
+  const toplamPaket = Math.ceil(toplamAdet / PAKET_BOYUTU);
+  const mevcutKuyrukAdet = kuyruk().reduce((a, x) => a + (x.kayitlar ? x.kayitlar.length : 0), 0);
+  if(mevcutKuyrukAdet + toplamAdet > 500){
+    mesaj(mId, `Bekleyen kuyruk sınırı aşılıyor (${mevcutKuyrukAdet} + ${toplamAdet} > 500). Önce üstteki "Şimdi gönder" ile bekleyenleri gönderin.`, 'hata');
+    return;
+  }
   const ornekler = hedefListe.slice(0, 6).map(b => `${b.id} (${b.tarih || 'serisiz'})`).join(', ');
-  if(!confirm(`İadeleri aldıktan sonra ${hedefAd} ${hedefListe.length} bidon "Üretimde Kullanıldı" olarak onaylansın mı?\nÖrnekler: ${ornekler}${hedefListe.length > 6 ? '…' : ''}`)) return;
+  const paketNotu = toplamPaket > 1 ? `\n(${PAKET_BOYUTU}'şerli ${toplamPaket} paket halinde sunucuya hızlı gönderilecek)` : '';
+  if(!confirm(`İadeleri aldıktan sonra ${hedefAd} ${toplamAdet} bidon "Üretimde Kullanıldı" olarak onaylansın mı?${paketNotu}\nÖrnekler: ${ornekler}${toplamAdet > 6 ? '…' : ''}`)) return;
+
+  if($('uOncekiOnaylaBtn')) $('uOncekiOnaylaBtn').disabled = true;
+  if($('uTumuOnaylaBtn')) $('uTumuOnaylaBtn').disabled = true;
+  if($('manuelKullanimaAlBtn')) $('manuelKullanimaAlBtn').disabled = true;
 
   const z = simdiStr(), g = z.slice(0, 10);
   const bazOp = (AYAR.operator || VARSAYILAN_OPERATOR).trim();
@@ -4446,31 +4460,88 @@ async function uretimKullanildiOnayla(hedefMod, mesajId){
   });
   kullanimKilidiYaz(kilit);
 
-  let durumNotu = `✓ ${hedefListe.length} bidon ve serisi "Kullanıldı" olarak kalıcı işlendi ve Excel raporu indirildi.`;
-  let durumTur = 'bilgi';
-  try{
-    const s = await islemYap('KULLANILDI', sunucuKayitlar, '', yeniId(), neden);
-    if(s && s.beklemede){
-      durumNotu = `✓ ${hedefListe.length} bidon yerelde "Kullanıldı" işlendi; internet gelince sunucuya otomatik gönderilecek (kuyruğa eklendi).`;
-      durumTur = 'uyari';
-    }
-  }catch(err){
-    // Sunucu henüz KULLANILDI tipini desteklemiyorsa yerel kilit + yerel DB ile kalıcı koru
-    console.warn('KULLANILDI sunucu yaniti:', err);
-    uygula(DB, 'KULLANILDI', sunucuKayitlar, '', op, neden);
-    yerelDbYaz(DB);
-    const aciklama = String(err.message || '').includes('Geçersiz işlem')
-      ? 'Google Apps Script tarafındaki Kod.gs henüz güncellenmemiş — yeni Kod.gs dosyasını Apps Script\'e yapıştırıp Yeni Sürüm dağıtın'
-      : err.message;
-    durumNotu = `✓ ${hedefListe.length} bidon bu cihazda "Kullanıldı" olarak kilitlendi ve Excel indirildi (${aciklama}).`;
-    durumTur = 'uyari';
+  const paketler = [];
+  let beklemedeMi = false;
+  for(let i = 0; i < sunucuKayitlar.length; i += PAKET_BOYUTU){
+    const parca = sunucuKayitlar.slice(i, i + PAKET_BOYUTU);
+    const hamId = yeniId();
+    paketler.push({
+      istekId: `${CIHAZ_KODU}-${hamId}`,
+      adet: parca.length,
+      no: Math.floor(i / PAKET_BOYUTU) + 1
+    });
+    const s = await islemYap('KULLANILDI', parca, '', hamId, neden);
+    if(s && s.beklemede) beklemedeMi = true;
   }
 
-  excelYaz(`uretim-kullanilan-bidon-seri-${bugunISO()}.xlsx`, kullanimExcelSayfalari(hedefListe));
-  mesaj(mId, durumNotu, durumTur);
   yenileUI();
   stok();
   uretimSayfaCiz();
+
+  const kutu = $(mId);
+  if(!kutu) return;
+
+  const durumCiz = () => {
+    if(!$(mId)) return true;
+    const aktifKuyruk = kuyruk();
+    const kalanlar = paketler.filter(p => aktifKuyruk.some(x => x.istekId === p.istekId));
+    const kalanAdet = kalanlar.reduce((a, p) => a + p.adet, 0);
+    const gidenAdet = Math.max(0, toplamAdet - kalanAdet);
+    const yuzde = toplamAdet ? Math.min(100, Math.round((gidenAdet / toplamAdet) * 100)) : 100;
+    const bittiMi = kalanlar.length === 0;
+    const ilkHataItem = kalanlar.map(p => aktifKuyruk.find(x => x.istekId === p.istekId)).find(x => x && x.hata);
+    const cevrimDisi = !navigator.onLine || !baglantiHazir();
+
+    let tur = 'bilgi';
+    let baslik = '';
+    if(bittiMi){
+      tur = 'bilgi';
+      baslik = `✓ ${toplamAdet} bidon ve serisi sunucuya ve E-Tablo'ya kalıcı işlendi!`;
+    } else if(cevrimDisi || beklemedeMi){
+      tur = 'uyari';
+      baslik = `✓ ${toplamAdet} bidon cihaza işlendi; internet bağlantısı gelince ${PAKET_BOYUTU}'şerli ${kalanlar.length} paket sunucuya otomatik gönderilecek.`;
+    } else if(ilkHataItem){
+      tur = 'uyari';
+      baslik = `⏳ Sunucuya işleniyor: ${gidenAdet} / ${toplamAdet} bidon — ${ilkHataItem.hata}`;
+    } else {
+      const aktifNo = Math.min(toplamPaket, (toplamPaket - kalanlar.length) + 1);
+      tur = 'bilgi';
+      baslik = `⏳ Sunucuya işleniyor: ${gidenAdet} / ${toplamAdet} bidon (Paket ${aktifNo} / ${toplamPaket})…`;
+    }
+
+    const barRenk = bittiMi ? 'var(--ok, #16a34a)' : 'var(--bidon, #15803d)';
+    $(mId).innerHTML = `<div class="durum ${tur}" style="padding:12px">
+      <div style="font-weight:700;line-height:1.4">${esc(baslik)}</div>
+      <div style="height:8px;background:rgba(0,0,0,.09);border-radius:999px;overflow:hidden;margin-top:8px">
+        <div style="height:100%;width:${yuzde}%;background:${barRenk};transition:width .25s ease"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px">
+        <span class="kucuk">${bittiMi ? 'Tüm paketler tamamlandı (%100)' : `%${yuzde} · ${PAKET_BOYUTU}'şerli paket gönderimi`}</span>
+        <button type="button" data-kull-excel="1" style="padding:7px 11px;font-size:12px;font-weight:700;border-radius:8px;border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi);cursor:pointer">📥 Excel Raporu İndir (${toplamAdet} bidon)</button>
+      </div>
+    </div>`;
+
+    const exBtn = $(mId).querySelector('[data-kull-excel]');
+    if(exBtn){
+      exBtn.onclick = () => {
+        excelYaz(`uretim-kullanilan-bidon-seri-${bugunISO()}.xlsx`, kullanimExcelSayfalari(hedefListe));
+      };
+    }
+    return bittiMi;
+  };
+
+  if(_kullanimIzleyici){ clearInterval(_kullanimIzleyici); _kullanimIzleyici = null; }
+  const hemenBitti = durumCiz();
+  if(!beklemedeMi) kuyrukGonder();
+  if(!hemenBitti){
+    _kullanimIzleyici = setInterval(() => {
+      if(durumCiz()){
+        clearInterval(_kullanimIzleyici);
+        _kullanimIzleyici = null;
+        if(typeof sunucuSessizCek === 'function') sunucuSessizCek();
+      }
+    }, 350);
+  }
 }
 
 function uretimSayfaCiz(){
