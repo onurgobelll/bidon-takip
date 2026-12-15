@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.81 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.82 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.81 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.82 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.81 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.82 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -1971,7 +1971,23 @@ document.addEventListener('click', e => {
   if(m) metinKopyala(m, btn);
 });
 function mesaj(id, msg, tur = 'bilgi'){ $(id).innerHTML = msg ? `<div class="durum ${tur}">${esc(msg)}</div>` : ''; }
-const bul = id => DB.bidonlar.find(b => String(b.id) === String(id));
+let _bulRef = null, _bulLen = -1, _bulMap = null;
+function bul(id){
+  const key = String(id || '');
+  if(!key) return undefined;
+  const arr = (DB && Array.isArray(DB.bidonlar)) ? DB.bidonlar : [];
+  if(arr !== _bulRef || arr.length !== _bulLen){
+    const m = new Map();
+    for(let i = 0; i < arr.length; i++){
+      const b = arr[i];
+      if(b && b.id !== undefined) m.set(String(b.id), b);
+    }
+    _bulRef = arr;
+    _bulLen = arr.length;
+    _bulMap = m;
+  }
+  return _bulMap.get(key);
+}
 // Üretime verilen bidon ertesi güne kalmaz: iade edilmediyse "kullanıldı" sayılır ve stoktan düşer.
 function etkinDurum(b){
   if(b.durum === 'KULLANILDI') return 'KULLANILDI';
@@ -2523,7 +2539,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.81 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.82 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -2777,17 +2793,6 @@ function degerlendir(id){
   if(tmod === 'CIKIS' && !sahadaMi(b)) return { tur:'uyari', mesaj: kullanildiMi(b) ? 'Kullanıldı, önce Giriş yap' : 'Zaten üretimde' };
   if(tmod === 'IADE' && !uretimdeMi(b) && !kullanildiMi(b)) return { tur:'uyari', mesaj: 'Üretimde veya kullanılmış görünmüyor' };
   if(tmod === 'IADE' && kullanildiMi(b)) return { tur:'ok', mesaj: 'Kullanılmış bidon birkaç gün sonra iade alınacak (stoktan düşülen miktar geri eklenir)' };
-  if(tmod === 'CIKIS' && b && b.urun && b.tarih){
-    const iso = trToISO(b.tarih);
-    if(iso){
-      const dahaEski = DB.bidonlar.filter(x => sahadaMi(x) && x.id !== b.id && x.urun === b.urun && trToISO(x.tarih) && trToISO(x.tarih) < iso);
-      if(dahaEski.length){
-        dahaEski.sort((x, y) => trToISO(x.tarih).localeCompare(trToISO(y.tarih)));
-        const ilk = dahaEski[0];
-        return { tur:'ok', mesaj:`⏳ FIFO Uyarısı: Sahada (${ilk.bolge || 'bölgesiz'}) daha eski tarihli (${ilk.tarih}) ${dahaEski.length} adet ${b.urun} var` };
-      }
-    }
-  }
   return { tur:'ok' };
 }
 function bip(iyi){
