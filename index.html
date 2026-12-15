@@ -436,7 +436,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .bakim-not{font-size:11.5px;color:var(--soluk);line-height:1.45}
 .bakim-not b{color:var(--yazi)}
 
-/* ---- v6.83 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
+/* ---- v6.84 Pro: Saha Ergonomisi & Görsel İyileştirmeler ---- */
 .metric{cursor:pointer;transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;position:relative;overflow:hidden}
 .metric:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tuz) 45%,var(--cizgi));box-shadow:0 8px 20px #173a2512}
 .metric:active{transform:scale(.98)}
@@ -477,7 +477,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 .ek-araclar[open] summary::after{content:"−"}
 .ek-araclar-ic{padding:0 12px 12px}
 
-/* ---- v6.83 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
+/* ---- v6.84 Pro: Hızlı Saha & Şifreli Yönetim Kilidi ---- */
 .cihaz-mod-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 12px;margin:10px 0 12px;border-radius:12px;background:var(--kart);border:1px solid var(--cizgi);font-size:12px}
 .cihaz-mod-bar b{color:var(--tuz)}
 .cihaz-mod-bar button{width:auto!important;min-height:36px!important;padding:0 11px!important;font-size:12px!important}
@@ -491,7 +491,7 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
 <body>
 <main>
   <div class="ust">
-    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.83 Pro</span></h1></div></div>
+    <div class="brand"><img class="brand-logo" src="icon-192.png" alt=""><div class="brand-copy"><span class="brand-kicker">YAKAMOZ • OPERASYON</span><h1>Bidon Takip <span class="app-version">v6.84 Pro</span></h1></div></div>
     <button class="ikincil" id="ayarBtn" aria-label="Ayarlar">Ayarlar</button>
   </div>
   <div class="deneme gizle" id="tarayiciUyari"></div>
@@ -813,20 +813,6 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid c
       <div class="stock-summary total" role="button" tabindex="0" data-ozet="toplam" aria-label="Toplam stok ayrıntısı"><span>TOPLAM STOK</span><strong id="sToplam">0</strong><small>tesisteki bidon ›</small></div>
       <div class="stock-summary" role="button" tabindex="0" data-ozet="saha" aria-label="Sahadaki bidonlar ayrıntısı"><span>SAHADA</span><strong id="sSaha">0</strong><small>bekliyor ›</small></div>
       <div class="stock-summary production" role="button" tabindex="0" data-ozet="uretim" aria-label="Üretimdeki bidonlar ayrıntısı"><span>ÜRETİMDE</span><strong id="sUretim">0</strong><small id="sUretimAlt">aktif üretimde ›</small></div>
-    </div>
-    <div class="kart stock-panel" id="uretimdeKullanilanKart" style="border-left:4px solid var(--uyari);margin-bottom:14px">
-      <div class="stock-panel-head" style="margin-bottom:8px">
-        <div role="button" tabindex="0" data-ozet="kullanilan" style="cursor:pointer;flex:1">
-          <div class="stock-panel-title">🏭 Üretimde Kullanıldılar</div>
-          <div class="stock-panel-note" id="uretimdeKullanilanAlt">İadeler sonrası üretimde kalan ve kullanılan bidonlar & serileri</div>
-        </div>
-        <span class="stock-count-pill" id="uretimdeKullanilanSayi" role="button" tabindex="0" data-ozet="kullanilan" style="cursor:pointer">0 bidon</span>
-      </div>
-      <div id="uretimdeKullanilanListe" class="kucuk" style="line-height:1.45;margin-bottom:10px">Henüz üretimde kullanılan bidon kaydı yok.</div>
-      <div class="sira">
-        <button type="button" class="ikincil" id="karttanKullanimaAlBtn" style="min-height:42px;font-size:12.5px;border-color:color-mix(in srgb,var(--uyari) 50%,var(--cizgi));color:var(--uyari)">🏭 Üretim & Onay Ekranını Aç</button>
-        <button type="button" class="ikincil" id="karttanKullanilanDetayBtn" data-ozet="kullanilan" style="min-height:42px;font-size:12.5px">📋 Tüm Listeyi & Excel Gör</button>
-      </div>
     </div>
     <div class="kart stock-detail gizle" id="ozetDetay" aria-live="polite"></div>
     <details class="bakim-kart" id="duzeltmeKarti">
@@ -2570,7 +2556,7 @@ function sekme(ad){
 }
 Object.keys(SEKMELER).forEach(k => { $('t' + k).onclick = () => sekme(k); });
 
-/* ---- v6.83 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
+/* ---- v6.84 Pro: Şifreli Yönetim Kilidi & Hızlı Saha Geçişi ---- */
 const YONETIM_KILIT_KEY = 'bt_yonetim_kilit_acik';
 function yonetimKilitAcikMi(){
   return sessionStorage.getItem(YONETIM_KILIT_KEY) === '1';
@@ -3413,7 +3399,7 @@ function stok(){
     const u = urunNorm(b.urun) || '(ürün yok)'; say[u] = say[u] || { saha:0, uretim:0 };
     if(uretimdeMi(b)) say[u].uretim++; else say[u].saha++;
   });
-  const sa = DB.bidonlar.filter(sahadaMi).length, ur = DB.bidonlar.filter(uretimdeMi).length, ku = DB.bidonlar.filter(kullanildiMi).length;
+  const sa = DB.bidonlar.filter(sahadaMi).length, ur = DB.bidonlar.filter(uretimdeMi).length;
   const bugunStr = bugunISO();
   const bugunCikisIdSet = new Set(
     (DB.hareketler || [])
@@ -3430,36 +3416,6 @@ function stok(){
       : 'bugün verilen ›';
   }
   $('sToplam').textContent = (sa + ur).toLocaleString('tr-TR');
-
-  const kullListe = DB.bidonlar.filter(kullanildiMi).sort((a, b) => String(b.son || '').localeCompare(String(a.son || '')));
-  if($('uretimdeKullanilanSayi')) $('uretimdeKullanilanSayi').textContent = `${ku.toLocaleString('tr-TR')} bidon`;
-  if($('uretimdeKullanilanAlt')){
-    $('uretimdeKullanilanAlt').textContent = ku
-      ? 'İadeler sonrası üretimde kalan ve kullanılan bidonlar & serileri (detay için dokunun)'
-      : 'İadeleri aldıktan sonra kalanlar için onay butonunu kullanabilirsiniz';
-  }
-  if($('uretimdeKullanilanListe')){
-    if(!kullListe.length){
-      $('uretimdeKullanilanListe').innerHTML = 'Şu an "Üretimde Kullanıldılar" listesinde kayıt bulunmuyor.';
-    } else {
-      const urunOz = {};
-      kullListe.forEach(b => {
-        const u = urunNorm(b.urun) || '(ürün yok)';
-        urunOz[u] = (urunOz[u] || 0) + 1;
-      });
-      const ozSatir = Object.entries(urunOz)
-        .sort((a, b) => b[1] - a[1])
-        .map(([u, n]) => `<b>${n}</b> ${esc(u)}`).join(' · ');
-      const ilkSeriler = kullListe.slice(0, 8).map(b =>
-        `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--cizgi)"><b>${esc(b.id)}</b><span style="color:var(--yazi)">${esc(b.tarih || '-')}</span><span style="color:var(--soluk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(urunNorm(b.urun) || '-')}</span></div>`
-      ).join('');
-      $('uretimdeKullanilanListe').innerHTML =
-        kullanimTarihOzetiHtml(kullListe, 'Kullanılan Bidon Tarih Özeti', 'stokKullKartOzet') +
-        `<div style="margin-bottom:6px;color:var(--tuz);font-weight:700">${ozSatir}</div>` +
-        `<div>${ilkSeriler}</div>` +
-        (kullListe.length > 8 ? `<div class="kucuk" style="margin-top:4px;font-size:11px">+${kullListe.length - 8} bidon daha (tümünü görmek için karta dokunun)</div>` : '');
-    }
-  }
   const satirlar = Object.entries(say).sort((a, b) => (b[1].saha + b[1].uretim) - (a[1].saha + a[1].uretim));
   const maxUrun = Math.max(1, ...satirlar.map(([, s]) => s.saha + s.uretim));
   $('urunSayisi').textContent = `${satirlar.length} ürün`;
