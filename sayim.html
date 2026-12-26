@@ -152,7 +152,7 @@ details.panel-ac summary { cursor:pointer; font-size:12.5px; font-weight:800; co
       <img class="brand-logo" src="icon-192.png" alt="" onerror="this.style.display='none'">
       <div>
         <span class="brand-kicker">YAKAMOZ • BAĞIMSIZ SAYIM</span>
-        <h1>Depo Bazlı Sayım <span class="badge">v1.2 İzole</span></h1>
+        <h1>Depo Bazlı Sayım <span class="badge">v1.3 İzole</span></h1>
       </div>
     </div>
     <div class="ust-butonlar">
@@ -384,7 +384,7 @@ details.panel-ac summary { cursor:pointer; font-size:12.5px; font-weight:800; co
 
 <script>
 /* ============================================================================
-   YAKAMOZ DEPO BAZLI SAYIM MODÜLÜ (v1.2 — Tam İzole & Salt Okunur)
+   YAKAMOZ DEPO BAZLI SAYIM MODÜLÜ (v1.3 — Tam İzole & Salt Okunur)
    - Ana Bidon Takip tablosuna ASLA yazmaz (sıfır veri bozulma riski)
    - 113 Depo: Pithana | 104 Depo: Diğer Sahalar | 106 Depo: Üretim | 101 Depo: Kullanılan
    - IndexedDB kalıcı oturum (ertesi gün kaldığın yerden devam)
@@ -789,16 +789,55 @@ async function veriyiYukle(sessiz){
 
 /* ---------- SES & KAMERA BİLDİRİMİ ---------- */
 let ac = null, toastT = null, flashT = null;
+function sesHazirla(){
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return null;
+    ac = ac || new Ctx();
+    if(ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }catch(e){ return null; }
+}
 function bip(iyi){
   try{
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = iyi ? 880 : 310;
-    g.gain.value = 0.14;
-    o.connect(g); g.connect(ac.destination);
-    o.start(); o.stop(ac.currentTime + 0.085);
+    const ctx = sesHazirla();
+    if(ctx){
+      const t0 = ctx.currentTime;
+      if(iyi){
+        // Yüksek sesli barkod okuyucu bip sesi (gürültülü ortam için 2400 Hz kare dalga + maksimum temiz kazanç)
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'square';
+        o.frequency.setValueAtTime(2400, t0);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.95, t0 + 0.006);
+        g.gain.setValueAtTime(0.95, t0 + 0.115);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.135);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t0);
+        o.stop(t0 + 0.14);
+      } else {
+        // Farklı depo / kayıtsız uyarı sesi: belirgin çift kalın ton
+        [440, 290].forEach((frek, idx) => {
+          const bas = t0 + idx * 0.13;
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(frek, bas);
+          g.gain.setValueAtTime(0.001, bas);
+          g.gain.linearRampToValueAtTime(0.95, bas + 0.006);
+          g.gain.setValueAtTime(0.95, bas + 0.095);
+          g.gain.exponentialRampToValueAtTime(0.001, bas + 0.115);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(bas);
+          o.stop(bas + 0.12);
+        });
+      }
+    }
   }catch(e){}
-  if(navigator.vibrate) navigator.vibrate(iyi ? 35 : [55, 40, 55]);
+  if(navigator.vibrate) navigator.vibrate(iyi ? 65 : [100, 50, 100]);
 }
 function camBildir(tur, baslik, alt){
   const t = $('camToast'), w = $('camWrap');
@@ -1659,7 +1698,7 @@ $('depoKartlar').onclick = e => {
   ekraniCiz();
 };
 
-$('kamAcBtn').onclick = kameraAc;
+$('kamAcBtn').onclick = () => { sesHazirla(); kameraAc(); };
 $('kamDurdurBtn').onclick = kameraDurdur;
 $('fenerBtn').onclick = async () => {
   if(!akim) return;
@@ -1674,6 +1713,7 @@ $('zoomInput').oninput = () => {
 };
 
 $('elleEkleBtn').onclick = () => {
+  sesHazirla();
   const v = $('elleIdInput').value.trim();
   if(!v) return;
   kodIsle(v, false);
