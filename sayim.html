@@ -152,7 +152,7 @@ details.panel-ac summary { cursor:pointer; font-size:12.5px; font-weight:800; co
       <img class="brand-logo" src="icon-192.png" alt="" onerror="this.style.display='none'">
       <div>
         <span class="brand-kicker">YAKAMOZ • BAĞIMSIZ SAYIM</span>
-        <h1>Depo Bazlı Sayım <span class="badge">v1.1 İzole</span></h1>
+        <h1>Depo Bazlı Sayım <span class="badge">v1.2 İzole</span></h1>
       </div>
     </div>
     <div class="ust-butonlar">
@@ -359,11 +359,19 @@ details.panel-ac summary { cursor:pointer; font-size:12.5px; font-weight:800; co
       <div class="liste-govde" id="bolgeOzetListe" style="margin-top:8px;max-height:200px"></div>
     </details>
 
-    <!-- TARİH BAZLI FARKLAR -->
-    <details class="panel-ac" id="tarihFarkDetay">
-      <summary id="tarihFarkBaslik">📅 Ürün + Tarih Bazlı Eksik / Fazla</summary>
-      <div class="liste-govde" id="tarihFarkListe" style="margin-top:8px;max-height:200px"></div>
-    </details>
+    <!-- HANGİ ÜRÜNDEN HANGİ TARİH EKSİK? (ÜRÜN + TARİH + BÖLGE) -->
+    <div class="liste-kutu" style="margin-top:12px;border-color:color-mix(in srgb,var(--uyari) 45%,var(--cizgi))">
+      <div class="liste-baslik" style="background:var(--uyari-acik);color:var(--uyari)">
+        <span id="tarihFarkBaslik">📅 Hangi Üründen Hangi Tarih Eksik?</span>
+        <span id="tarihEksikRozet">0 tarih</span>
+      </div>
+      <div style="padding:8px 11px;border-bottom:1px solid var(--cizgi);background:var(--zemin)">
+        <select id="tarihUrunFiltre" style="min-height:36px;font-size:12.5px;padding:4px 10px" aria-label="Ürüne göre tarih eksik filtresi">
+          <option value="">Tüm Eksik Ürünler</option>
+        </select>
+      </div>
+      <div class="liste-govde" id="tarihFarkListe" style="max-height:300px"></div>
+    </div>
 
     <!-- DETAY SEKMELERİ -->
     <div class="sekme-bar" id="detaySekmeBar"></div>
@@ -376,7 +384,7 @@ details.panel-ac summary { cursor:pointer; font-size:12.5px; font-weight:800; co
 
 <script>
 /* ============================================================================
-   YAKAMOZ DEPO BAZLI SAYIM MODÜLÜ (v1.1 — Tam İzole & Salt Okunur)
+   YAKAMOZ DEPO BAZLI SAYIM MODÜLÜ (v1.2 — Tam İzole & Salt Okunur)
    - Ana Bidon Takip tablosuna ASLA yazmaz (sıfır veri bozulma riski)
    - 113 Depo: Pithana | 104 Depo: Diğer Sahalar | 106 Depo: Üretim | 101 Depo: Kullanılan
    - IndexedDB kalıcı oturum (ertesi gün kaldığın yerden devam)
@@ -526,9 +534,30 @@ function idTemizle(ham){
 
 function etkinDurum(b){
   if(!b) return '';
-  if(b.durum === 'KULLANILDI') return 'KULLANILDI';
-  if(b.durum === 'IMHA') return 'IMHA';
-  return b.durum || 'SAHADA';
+  const ham = String(b.durum || '').trim().toLocaleUpperCase('tr-TR')
+    .replace(/İ/g, 'I').replace(/İ/g, 'I').replace(/Ü/g, 'U').replace(/Ö/g, 'O')
+    .replace(/Ş/g, 'S').replace(/Ç/g, 'C').replace(/Ğ/g, 'G').replace(/\s+/g, '');
+  if(!ham || ham === 'SAHADA' || ham === 'SAHA') return 'SAHADA';
+  if(ham.includes('KULLAN')) return 'KULLANILDI';
+  if(ham.includes('IMHA')) return 'IMHA';
+  if(ham.includes('URETIM')) return 'URETIMDE';
+  return 'SAHADA';
+}
+// Ana uygulamanın yerel kullanım kilidini (bt_kullanim_kilidi) SALT OKUNUR uygula
+function kullanimKilidiSaltOkunurUygula(db){
+  if(!db || !Array.isArray(db.bidonlar)) return;
+  let kilit = null;
+  try{ kilit = JSON.parse(localStorage.getItem('bt_kullanim_kilidi') || '{}'); }catch(e){ return; }
+  if(!kilit || typeof kilit !== 'object' || !Object.keys(kilit).length) return;
+  db.bidonlar.forEach(b => {
+    const id = String(b.id || '').trim();
+    const k = kilit[id];
+    if(!k) return;
+    const sunucuSon = String(b.son || '');
+    const kilitZaman = String(k.zaman || '');
+    if(etkinDurum(b) !== 'KULLANILDI' && sunucuSon && kilitZaman && sunucuSon > kilitZaman) return;
+    b.durum = 'KULLANILDI';
+  });
 }
 const DURUM_AD = { SAHADA:'Sahada', URETIMDE:'Üretimde', KULLANILDI:'Kullanıldı', IMHA:'İmha' };
 
@@ -736,6 +765,7 @@ async function veriyiYukle(sessiz){
   if($('veriYenileBtn')) $('veriYenileBtn').disabled = true;
   try{
     const yeniDb = await sunucudanListeCek(AYAR.url, AYAR.sifre);
+    kullanimKilidiSaltOkunurUygula(yeniDb);
     DB = yeniDb;
     bidonIndeksle();
     await sayimIdbYaz('SON_VERI_CACHE', { zaman:simdiStr(), db:DB });
@@ -773,13 +803,13 @@ function bip(iyi){
 function camBildir(tur, baslik, alt){
   const t = $('camToast'), w = $('camWrap');
   if(!t || !w) return;
+  // Bir sonraki QR okunana kadar ekranda sabit kalır (kaybolmaz)
   t.className = 'cam-toast ' + tur;
   t.innerHTML = esc(baslik) + (alt ? `<small>${esc(alt)}</small>` : '');
   w.classList.remove('flash-ok', 'flash-warn', 'flash-err', 'flash-info');
   void w.offsetWidth;
   w.classList.add('flash-' + tur);
   clearTimeout(toastT);
-  toastT = setTimeout(() => t.classList.add('gizle'), tur === 'ok' ? 1600 : 2700);
   clearTimeout(flashT);
   flashT = setTimeout(() => w.classList.remove('flash-' + tur), 450);
 }
@@ -805,8 +835,17 @@ function depoSayimAnaliz(){
     });
   }
 
+  const urunHaricMap = {};
   (DB.bidonlar || []).forEach(b => {
     const dKod = depoKoduBul(b);
+    const uAd = urunNorm(b.urun) || '(ürün yok)';
+    if(!urunHaricMap[uAd]) urunHaricMap[uAd] = { d104:0, d113:0, d106:0, d101:0, imha:0 };
+    if(dKod === '104') urunHaricMap[uAd].d104++;
+    else if(dKod === '113') urunHaricMap[uAd].d113++;
+    else if(dKod === '106') urunHaricMap[uAd].d106++;
+    else if(dKod === '101') urunHaricMap[uAd].d101++;
+    else urunHaricMap[uAd].imha++;
+
     if(dKod === aktifDepo){
       beklenen.push(b);
     } else if(baslangic && (aktifDepo === '104' || aktifDepo === '113') && (dKod === '106' || dKod === '101' || dKod === 'IMHA')){
@@ -857,10 +896,14 @@ function depoSayimAnaliz(){
     if(!bolgeUrunMap[k]) bolgeUrunMap[k] = { bolge:bk, urun:u, beklenen:0, yerinde:0, eksik:0 };
     bolgeUrunMap[k][alan]++;
   };
-  const ekleT = (u, bt, alan) => {
+  const ekleT = (u, bt, alan, bol) => {
     const k = `${u}|${bt}`;
-    if(!tarihMap[k]) tarihMap[k] = { urun:u, tarih:bt, beklenen:0, yerinde:0, eksik:0, fazla:0 };
+    if(!tarihMap[k]) tarihMap[k] = { urun:u, tarih:bt, beklenen:0, yerinde:0, eksik:0, fazla:0, eksikBolgeler:{} };
     tarihMap[k][alan]++;
+    if(alan === 'eksik'){
+      const bk = bol || '(bölgesiz)';
+      tarihMap[k].eksikBolgeler[bk] = (tarihMap[k].eksikBolgeler[bk] || 0) + 1;
+    }
   };
 
   beklenen.forEach(b => {
@@ -873,7 +916,7 @@ function depoSayimAnaliz(){
   });
   eksik.forEach(b => {
     const u = urunNorm(b.urun) || '(ürün yok)', bol = bolgeNorm(b.bolge), bt = bazTarihAl(b.tarih);
-    ekleU(u, 'eksik'); ekleB(bol, 'eksik'); ekleBU(bol, u, 'eksik'); ekleT(u, bt, 'eksik');
+    ekleU(u, 'eksik'); ekleB(bol, 'eksik'); ekleBU(bol, u, 'eksik'); ekleT(u, bt, 'eksik', bol);
   });
   farkliDepo.forEach(b => {
     const u = urunNorm(b.urun) || '(ürün yok)', bol = bolgeNorm(b.bolge), bt = bazTarihAl(b.tarih);
@@ -940,7 +983,7 @@ function depoSayimAnaliz(){
   const bolgeEksikGruplar = Object.values(bolgeEksikGrupMap)
     .sort((a, b) => b.toplamEksik - a.toplamEksik || a.bolge.localeCompare(b.bolge, 'tr'));
 
-  return { depo:aktifDepo, oturum:ot, okunanSayi:okunanIdler.length, beklenen, yerinde, eksik, farkliDepo, kayitsiz, sayimdaCikan, urunSatir, bolgeSatir, bolgeUrunSatir, bolgeEksikGruplar, tarihSatir };
+  return { depo:aktifDepo, oturum:ot, okunanSayi:okunanIdler.length, beklenen, yerinde, eksik, farkliDepo, kayitsiz, sayimdaCikan, urunSatir, urunHaricMap, bolgeSatir, bolgeUrunSatir, bolgeEksikGruplar, tarihSatir };
 }
 
 /* ---------- EKRAN ÇİZİMİ ---------- */
@@ -1028,10 +1071,20 @@ function ekraniCiz(){
           r.eksik ? `<span style="color:var(--hata);font-weight:800">-${trNum(r.eksik)} eksik</span>` : '',
           r.fazla ? `<span style="color:var(--bidon);font-weight:800">+${trNum(r.fazla)} fazla</span>` : ''
         ].filter(Boolean).join(' · ') || '<span style="color:var(--ok);font-weight:800">Tam ✓</span>';
+        const hm = (a.urunHaricMap && a.urunHaricMap[r.urun]) || null;
+        const haricNotlar = [];
+        if(hm){
+          if(aktifDepo !== '113' && hm.d113) haricNotlar.push(`113 Pithana: ${trNum(hm.d113)}`);
+          if(aktifDepo !== '104' && hm.d104) haricNotlar.push(`104 Saha: ${trNum(hm.d104)}`);
+          if(aktifDepo !== '106' && hm.d106) haricNotlar.push(`106 Üretim: ${trNum(hm.d106)}`);
+          if(aktifDepo !== '101' && hm.d101) haricNotlar.push(`101 Kullanıldı: ${trNum(hm.d101)}`);
+          if(hm.imha) haricNotlar.push(`İmha: ${trNum(hm.imha)}`);
+        }
         return `<div class="satir">
           <div class="satir-sol">
             <div style="font-weight:700;font-size:12.5px">${esc(r.urun)}</div>
-            <div class="kucuk">Beklenen: <b>${trNum(r.beklenen)}</b> · Fiili Okutulan: <b>${trNum(r.fiili)}</b></div>
+            <div class="kucuk">${esc(aktifDepo)} Depo Beklenen: <b>${trNum(r.beklenen)}</b> · Fiili Okutulan: <b>${trNum(r.fiili)}</b></div>
+            ${haricNotlar.length ? `<div class="kucuk" style="font-size:11px;opacity:.85">Bu depoya dahil değil → ${esc(haricNotlar.join(' · '))}</div>` : ''}
           </div>
           <div class="satir-sag">${rozet}</div>
         </div>`;
@@ -1086,18 +1139,57 @@ function ekraniCiz(){
       }).join('')
     : '<div class="satir"><span class="kucuk">Bölge kaydı yok.</span></div>';
 
-  // Tarih bazlı farklar
-  const tFark = a.tarihSatir.filter(r => r.eksik > 0 || r.fazla > 0);
-  $('tarihFarkBaslik').textContent = `📅 Ürün + Tarih Bazlı Farklar (${tFark.length} fark grubu)`;
-  $('tarihFarkListe').innerHTML = tFark.length
-    ? tFark.slice(0, 150).map(r => {
-        const dTxt = [r.eksik ? `-${r.eksik} eksik` : '', r.fazla ? `+${r.fazla} fazla` : ''].filter(Boolean).join(' / ');
+  // Hangi Üründen Hangi Tarih Eksik? (Ürün + Tarih + Bölge kırılımı)
+  const tEksikler = a.tarihSatir.filter(r => r.eksik > 0);
+  const tUrunToplam = {};
+  tEksikler.forEach(r => { tUrunToplam[r.urun] = (tUrunToplam[r.urun] || 0) + r.eksik; });
+  const tUrunSirali = Object.entries(tUrunToplam).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'tr'));
+
+  const tfEl = $('tarihUrunFiltre');
+  const oncekiTf = tfEl ? tfEl.value : '';
+  if(tfEl){
+    tfEl.innerHTML = ['<option value="">Tüm Eksik Ürünler (' + tUrunSirali.length + ' ürün)</option>']
+      .concat(tUrunSirali.map(([u, n]) => `<option value="${esc(u)}">${esc(u)} — ${trNum(n)} bidon eksik</option>`))
+      .join('');
+    if(oncekiTf && tUrunToplam[oncekiTf]) tfEl.value = oncekiTf;
+  }
+  const seciliTf = tfEl ? tfEl.value : '';
+  const gosterilenTEksik = seciliTf ? tEksikler.filter(r => r.urun === seciliTf) : tEksikler;
+
+  $('tarihFarkBaslik').textContent = `📅 Hangi Üründen Hangi Tarih Eksik?`;
+  $('tarihEksikRozet').textContent = tEksikler.length ? `${tEksikler.length} tarih · ${trNum(a.eksik.length)} eksik` : 'Eksik yok ✓';
+
+  if(!tEksikler.length){
+    $('tarihFarkListe').innerHTML = '<div class="satir"><span style="color:var(--ok);font-weight:700">✓ Hiçbir üretim tarihinde eksik bidon yok!</span></div>';
+  } else {
+    const tGruplar = {};
+    gosterilenTEksik.forEach(r => {
+      if(!tGruplar[r.urun]) tGruplar[r.urun] = { urun:r.urun, toplamEksik:0, satirlar:[] };
+      tGruplar[r.urun].toplamEksik += r.eksik;
+      tGruplar[r.urun].satirlar.push(r);
+    });
+    const grupSirali = Object.values(tGruplar).sort((x, y) => y.toplamEksik - x.toplamEksik || x.urun.localeCompare(y.urun, 'tr'));
+    $('tarihFarkListe').innerHTML = grupSirali.map(g => {
+      g.satirlar.sort((x, y) => tarihSirala(x.tarih, y.tarih));
+      const satirlarHtml = g.satirlar.map(r => {
+        const bolOzet = Object.entries(r.eksikBolgeler || {})
+          .sort((x, y) => y[1] - x[1])
+          .map(([bk, n]) => `${bk}: ${n}`)
+          .join(', ');
         return `<div class="satir">
-          <div class="satir-sol"><b>${esc(r.tarih)}</b> · ${esc(r.urun)}</div>
-          <div class="satir-sag"><b>${esc(dTxt)}</b> <span class="kucuk">(Bek:${r.beklenen}, Fiili:${r.fiili})</span></div>
+          <div class="satir-sol">
+            <b>📅 ${esc(r.tarih)}</b> <span class="kucuk">· Beklenen: ${trNum(r.beklenen)} · Okutulan: ${trNum(r.yerinde)}</span>
+            ${bolOzet ? `<div class="kucuk" style="font-size:11px">Kayıtlı bölge: <b>${esc(bolOzet)}</b></div>` : ''}
+          </div>
+          <div class="satir-sag"><span style="color:var(--hata);font-weight:800">-${trNum(r.eksik)} eksik</span></div>
         </div>`;
-      }).join('')
-    : '<div class="satir"><span style="color:var(--ok);font-weight:700">✓ Tarih bazında eksik veya fazla yok!</span></div>';
+      }).join('');
+      return `<div class="bolge-grup-baslik" style="background:var(--uyari-acik);color:var(--uyari)">
+        <span>🏷️ ${esc(g.urun)}</span>
+        <span>-${trNum(g.toplamEksik)} bidon eksik</span>
+      </div>${satirlarHtml}`;
+    }).join('');
+  }
 
   // Detay sekmeleri
   const sekmeBtn = (kod, ad, sayi, renk) => {
@@ -1168,6 +1260,15 @@ function ekraniCiz(){
     });
     mSatir.push('');
   }
+  const tExKopya = a.tarihSatir.filter(r => r.eksik > 0);
+  if(tExKopya.length){
+    mSatir.push('📅 ÜRÜN + TARİH BAZLI EKSİKLER:');
+    tExKopya.slice(0, 60).forEach(r => {
+      const bTxt = Object.entries(r.eksikBolgeler || {}).map(([bk, n]) => `${bk}:${n}`).join(', ');
+      mSatir.push(`• ${r.urun} [${r.tarih}]: -${r.eksik} eksik (Bek:${r.beklenen}, Ok:${r.yerinde}${bTxt ? ' · Bölge: ' + bTxt : ''})`);
+    });
+    mSatir.push('');
+  }
   if(fzU.length){
     mSatir.push('➕ FAZLA / FARKLI DEPO ÜRÜNLER:');
     fzU.forEach(r => mSatir.push(`• ${r.urun}: +${r.fazla} fazla (Beklenen ${r.beklenen}, Fiili ${r.fiili})`));
@@ -1222,14 +1323,15 @@ function kodIsle(hamKod, kameradan){
   } else {
     const dKod = depoKoduBul(bSon);
     const bol = bolgeNorm(bSon.bolge) || '(bölgesiz)';
+    const uAd = urunNorm(bSon.urun) || '(ürün yok)';
     if(dKod === aktifDepo){
       bip(true);
-      camBildir('ok', `✓ ${id} (${aktifDepo} Depo · ${bol})`, [urunNorm(bSon.urun), bSon.tarih].filter(Boolean).join(' · '));
-      if(!kameradan) mesaj('islemMesaj', `✓ ${id} okutuldu (${aktifDepo} Depo · ${bol} · ${urunNorm(bSon.urun)}).`, 'bilgi');
+      camBildir('ok', `✓ ${uAd}`, `${id} · Seri: ${bSon.tarih || '-'} · ${aktifDepo} Depo · Bölge: ${bol}`);
+      if(!kameradan) mesaj('islemMesaj', `✓ ${id} okutuldu — ${uAd} (Seri: ${bSon.tarih || '-'} · ${aktifDepo} Depo · ${bol}).`, 'bilgi');
     } else {
       bip(false);
-      camBildir('warn', `📍 ${id} (Farklı Depo: ${dKod})`, `Kayıtlı: ${DEPO_AD[dKod] || dKod} · ${bol} · ${urunNorm(bSon.urun) || ''}`);
-      if(!kameradan) mesaj('islemMesaj', `📍 ${id} farklı depoda kayıtlı: ${DEPO_AD[dKod] || dKod} (${bol}).`, 'uyari');
+      camBildir('warn', `📍 FARKLI DEPO (${dKod}) — ${uAd}`, `${id} · Seri: ${bSon.tarih || '-'} · Kayıtlı: ${DEPO_AD[dKod] || dKod} · Bölge: ${bol}`);
+      if(!kameradan) mesaj('islemMesaj', `📍 ${id} farklı depoda kayıtlı: ${DEPO_AD[dKod] || dKod} (${bol}) — ${uAd}.`, 'uyari');
     }
   }
   ekraniCiz();
@@ -1388,6 +1490,7 @@ function excelIndir(){
 
   const tarihSayfa = a.tarihSatir.map(r => {
     const st = stokCoz(r.urun);
+    const bolTxt = Object.entries(r.eksikBolgeler || {}).sort((x, y) => y[1] - x[1]).map(([bk, n]) => `${bk}: ${n}`).join(', ');
     return {
       'Stok Kodu': st.kod || '-',
       'Stok Adı': st.ad || r.urun,
@@ -1396,6 +1499,7 @@ function excelIndir(){
       'Fiili Okutulan': r.fiili,
       'Yerinde': r.yerinde,
       'Eksik (-)': r.eksik,
+      'Eksik Kayıtlı Bölgeler': bolTxt,
       'Fazla (+)': r.fazla,
       'Net Fark': r.net,
       'Durum': r.durum
@@ -1610,6 +1714,7 @@ $('detaySekmeBar').onclick = e => {
 };
 $('dahaFazlaBtn').onclick = () => { detayLimit += 100; ekraniCiz(); };
 $('bolgeEksikFiltre').onchange = () => ekraniCiz();
+$('tarihUrunFiltre').onchange = () => ekraniCiz();
 
 $('raporKopyalaBtn').onclick = async () => {
   if(!sonRaporMetni) return;
@@ -1641,6 +1746,8 @@ window.addEventListener('pagehide', () => {
 
 /* ---------- BAŞLANGIÇ ---------- */
 (async () => {
+  // Tarayıcının kalıcı depolama (IndexedDB) alanını koruma altına al
+  try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
   // 1) Kayıtlı 4 depo sayım oturumunu IndexedDB'den geri yükle (ertesi gün kaldığın yerden devam)
   for(const d of ['104', '113', '106', '101']){
     const kayitli = await sayimIdbOku('OTURUM_' + d);
@@ -1649,6 +1756,7 @@ window.addEventListener('pagehide', () => {
   // 2) Önce önbellekten (varsa) anında aç
   const sonCache = await sayimIdbOku('SON_VERI_CACHE');
   if(sonCache && sonCache.db && Array.isArray(sonCache.db.bidonlar) && sonCache.db.bidonlar.length){
+    kullanimKilidiSaltOkunurUygula(sonCache.db);
     DB = sonCache.db;
     bidonIndeksle();
     $('veriDurumEtiket').textContent = `Hafıza: ${trNum(DB.bidonlar.length)} bidon`;
@@ -1658,6 +1766,7 @@ window.addEventListener('pagehide', () => {
     const ana = await anaKasaSaltOkunurOku();
     if(ana && Array.isArray(ana.bidonlar) && ana.bidonlar.length){
       DB = { bidonlar:ana.bidonlar, hareketler:ana.hareketler || [], sonNo:ana.sonNo || {}, urunler:ana.urunler || [] };
+      kullanimKilidiSaltOkunurUygula(DB);
       bidonIndeksle();
       $('veriDurumEtiket').textContent = `Ana hafıza: ${trNum(DB.bidonlar.length)} bidon`;
       ekraniCiz();
