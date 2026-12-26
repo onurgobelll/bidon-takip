@@ -1,0 +1,1673 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yakamoz • Depo Bazlı Sayım</title>
+<meta name="theme-color" content="#155B42" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101A15" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --zemin:#F3F6F4; --kart:#FFFFFF; --yazi:#16221C; --soluk:#5D6D65; --cizgi:#DDE6E0;
+  --tuz:#155B42; --tuz-acik:#E7F3EE;
+  --bidon:#2659B8; --bidon-acik:#EAF1FD;
+  --uyari:#B86F0E; --uyari-acik:#FEF5E6;
+  --hata:#C0352E; --hata-acik:#FDECEC;
+  --mor:#6E44B8; --mor-acik:#F2ECFD;
+  --ok:#177A4D;
+  --golge:0 2px 10px rgba(15,40,28,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --zemin:#0F1713; --kart:#16211C; --yazi:#ECF3EF; --soluk:#97AAA0; --cizgi:#25362E;
+    --tuz:#34B882; --tuz-acik:#153025;
+    --bidon:#6DA0FF; --bidon-acik:#172742;
+    --uyari:#F0A842; --uyari-acik:#322411;
+    --hata:#F26B64; --hata-acik:#351818;
+    --mor:#B594F6; --mor-acik:#261C3B;
+    --ok:#36C282;
+    --golge:0 4px 16px rgba(0,0,0,.32);
+  }
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { margin:0; padding:0; background:var(--zemin); color:var(--yazi); font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:15px; line-height:1.45; }
+main { max-width:760px; margin:0 auto; padding:12px 12px 48px; }
+.ust { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.brand { display:flex; align-items:center; gap:10px; min-width:0; }
+.brand-logo { width:38px; height:38px; border-radius:10px; object-fit:cover; border:1px solid var(--cizgi); background:var(--kart); }
+.brand-kicker { display:block; font-size:10px; font-weight:800; letter-spacing:.7px; color:var(--tuz); text-transform:uppercase; }
+.brand h1 { margin:0; font-size:18px; font-weight:800; letter-spacing:-.3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:var(--tuz-acik); color:var(--tuz); }
+.ust-butonlar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:var(--golge); }
+.gizle { display:none !important; }
+.kucuk { font-size:12.5px; color:var(--soluk); }
+button, a.btn-link {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:44px; padding:0 14px; border-radius:11px; border:none;
+  background:var(--tuz); color:#fff; font:inherit; font-size:13.5px; font-weight:700;
+  cursor:pointer; text-decoration:none; transition:filter .15s, opacity .15s;
+}
+@media (prefers-color-scheme: dark) { button, a.btn-link { color:#0B1610; } }
+button:hover, a.btn-link:hover { filter:brightness(.96); }
+button:disabled { opacity:.48; cursor:not-allowed; }
+button.ikincil, a.btn-link.ikincil { background:var(--zemin); color:var(--yazi); border:1px solid var(--cizgi); }
+button.mavi { background:var(--bidon); color:#fff; }
+@media (prefers-color-scheme: dark) { button.mavi { color:#0A1424; } }
+button.uyari-btn { background:var(--uyari); color:#fff; }
+@media (prefers-color-scheme: dark) { button.uyari-btn { color:#1C1204; } }
+button.tehlike { background:transparent; color:var(--hata); border:1.5px solid var(--hata); }
+button.mini { min-height:34px; padding:0 10px; font-size:12px; border-radius:9px; }
+input, select {
+  width:100%; min-height:44px; padding:8px 12px; border-radius:11px;
+  border:1px solid var(--cizgi); background:var(--zemin); color:var(--yazi);
+  font:inherit; font-size:14px;
+}
+label { display:block; font-size:12px; font-weight:700; color:var(--soluk); margin:8px 0 4px; }
+.sira { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sira3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.sira4 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+@media (min-width:520px) { .sira4 { grid-template-columns:repeat(4,1fr); } }
+.depo-kart {
+  text-align:left; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between;
+  padding:12px; border-radius:14px; border:1.5px solid var(--cizgi); background:var(--kart);
+  color:var(--yazi); cursor:pointer; min-height:94px; transition:border-color .15s, background .15s;
+}
+.depo-kart .dk-kod { font-size:11px; font-weight:800; letter-spacing:.5px; color:var(--soluk); text-transform:uppercase; }
+.depo-kart .dk-ad { font-size:12px; font-weight:600; color:var(--soluk); margin-top:1px; }
+.depo-kart .dk-sayi { font-size:24px; font-weight:800; line-height:1.15; margin-top:6px; color:var(--yazi); }
+.depo-kart .dk-alt { font-size:11px; font-weight:700; margin-top:4px; color:var(--tuz); }
+.depo-kart.secili { border-color:var(--tuz); background:var(--tuz-acik); }
+.depo-kart.d113.secili { border-color:var(--bidon); background:var(--bidon-acik); }
+.depo-kart.d113.secili .dk-alt { color:var(--bidon); }
+.depo-kart.d106.secili { border-color:var(--uyari); background:var(--uyari-acik); }
+.depo-kart.d106.secili .dk-alt { color:var(--uyari); }
+.depo-kart.d101.secili { border-color:var(--mor); background:var(--mor-acik); }
+.depo-kart.d101.secili .dk-alt { color:var(--mor); }
+
+.durum { padding:10px 12px; border-radius:11px; font-size:13px; border:1px solid var(--cizgi); margin-top:8px; }
+.durum.bilgi { background:var(--tuz-acik); color:var(--tuz); }
+.durum.uyari { background:var(--uyari-acik); color:var(--uyari); }
+.durum.hata { background:var(--hata-acik); color:var(--hata); }
+
+.cam-wrap { position:relative; border-radius:14px; overflow:hidden; background:#000; aspect-ratio:4/3; max-height:360px; margin-bottom:10px; border:2px solid transparent; transition:border-color .2s; }
+.cam-wrap.flash-ok { border-color:#22c55e; }
+.cam-wrap.flash-warn { border-color:#f59e0b; }
+.cam-wrap.flash-err { border-color:#ef4444; }
+.cam-wrap.flash-info { border-color:#3b82f6; }
+.cam-wrap video { width:100%; height:100%; object-fit:cover; display:block; }
+.cam-guide { position:absolute; inset:16% 14%; border:2px dashed rgba(255,255,255,.7); border-radius:14px; pointer-events:none; display:flex; align-items:flex-end; justify-content:center; padding-bottom:8px; }
+.cam-guide span { background:rgba(0,0,0,.55); color:#fff; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; }
+.cam-chips { position:absolute; top:8px; left:8px; right:8px; display:flex; flex-wrap:wrap; gap:5px; pointer-events:none; }
+.chip { padding:4px 9px; border-radius:999px; font-size:11.5px; font-weight:800; color:#fff; background:rgba(0,0,0,.62); backdrop-filter:blur(4px); }
+.chip.ok { background:rgba(21,128,61,.92); }
+.chip.warn { background:rgba(184,111,14,.92); }
+.chip.err { background:rgba(192,53,46,.92); }
+.chip.info { background:rgba(38,89,184,.92); }
+.cam-toast { position:absolute; left:10px; right:10px; bottom:10px; padding:10px 12px; border-radius:12px; font-weight:800; font-size:13.5px; color:#fff; box-shadow:0 6px 20px rgba(0,0,0,.35); }
+.cam-toast small { display:block; font-size:11.5px; font-weight:600; opacity:.92; margin-top:2px; }
+.cam-toast.ok { background:rgba(21,128,61,.95); }
+.cam-toast.warn { background:rgba(184,111,14,.95); }
+.cam-toast.err { background:rgba(192,53,46,.95); }
+.cam-toast.info { background:rgba(38,89,184,.95); }
+
+.liste-kutu { border:1px solid var(--cizgi); border-radius:12px; overflow:hidden; background:var(--kart); }
+.liste-baslik { padding:8px 11px; background:var(--tuz-acik); color:var(--tuz); font-size:12px; font-weight:800; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.liste-govde { max-height:260px; overflow-y:auto; }
+.satir { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 11px; border-bottom:1px solid var(--cizgi); font-size:13px; }
+.satir:last-child { border-bottom:none; }
+.satir-sol { min-width:0; }
+.satir-sag { text-align:right; white-space:nowrap; font-size:12px; }
+
+.sekme-bar { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:10px; }
+@media (min-width:540px) { .sekme-bar { grid-template-columns:repeat(5,1fr); } }
+.sekme-bar button { min-height:38px; font-size:11.5px; padding:4px 6px; border-radius:10px; }
+
+.istat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:10px; }
+@media (min-width:520px) { .istat-grid { grid-template-columns:repeat(6,1fr); } }
+.istat { background:var(--zemin); border:1px solid var(--cizgi); border-radius:11px; padding:8px; text-align:center; }
+.istat span { display:block; font-size:10px; font-weight:700; color:var(--soluk); text-transform:uppercase; }
+.istat strong { display:block; font-size:17px; font-weight:800; margin-top:2px; }
+
+.oturum-bilgi { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 11px; border-radius:11px; background:var(--zemin); border:1px solid var(--cizgi); font-size:12px; margin-bottom:10px; }
+.readonly-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 12px; border-radius:12px; background:var(--tuz-acik); border:1px solid var(--cizgi); color:var(--tuz); font-size:12px; font-weight:700; margin-bottom:12px; }
+details.panel-ac { margin-top:10px; border:1px solid var(--cizgi); border-radius:12px; background:var(--kart); padding:8px 11px; }
+details.panel-ac summary { cursor:pointer; font-size:12.5px; font-weight:800; color:var(--yazi); }
+.bolge-grup-baslik { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 11px; background:var(--hata-acik); color:var(--hata); font-size:12px; font-weight:800; border-top:1px solid var(--cizgi); border-bottom:1px solid var(--cizgi); }
+.bolge-grup-baslik:first-child { border-top:none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ust">
+    <div class="brand">
+      <img class="brand-logo" src="icon-192.png" alt="" onerror="this.style.display='none'">
+      <div>
+        <span class="brand-kicker">YAKAMOZ • BAĞIMSIZ SAYIM</span>
+        <h1>Depo Bazlı Sayım <span class="badge">v1.1 İzole</span></h1>
+      </div>
+    </div>
+    <div class="ust-butonlar">
+      <a class="btn-link ikincil mini" href="./index.html">← Ana Uygulama</a>
+      <button type="button" class="ikincil mini" id="veriYenileBtn">🔄 Veriyi Güncelle</button>
+      <button type="button" class="ikincil mini" id="ayarAcBtn">⚙️ Ayarlar</button>
+    </div>
+  </div>
+
+  <div class="readonly-bar">
+    <span>🔒 Salt Okunur Güvenli Mod: Ana tablolara yazmaz, bölge geçmişi (Y2, M1…) korunur.</span>
+    <span id="veriDurumEtiket">Veri yükleniyor…</span>
+  </div>
+
+  <!-- AYARLAR PANELİ -->
+  <section id="ayarPanel" class="kart gizle">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="font-size:15px">⚙️ Sayım Bağlantı & Depo Kuralları</b>
+      <button type="button" class="ikincil mini" id="ayarKapatBtn">Kapat ✕</button>
+    </div>
+    <div class="kucuk">Ana uygulama ile aynı şifre ve sabit sunucu bağlantısını otomatik kullanır.</div>
+    <label for="sUrl">Apps Script Web Uygulaması Adresi (/exec)</label>
+    <input id="sUrl" inputmode="url">
+    <label for="sSifre">Sunucu Şifresi</label>
+    <input id="sSifre" type="password" autocomplete="off" placeholder="Mevcut Bidon Takip şifreniz">
+    <div class="sira">
+      <div>
+        <label for="sOp">Sayım Yapan Kişi / Cihaz Etiketi</label>
+        <input id="sOp" autocomplete="off" placeholder="Örn: Onur - Tel 1">
+      </div>
+      <div>
+        <label for="sPithanaKodlar">113 Depo (Pithana) Bölge Eşleşmeleri</label>
+        <input id="sPithanaKodlar" autocomplete="off" placeholder="PİTHANA, 113">
+      </div>
+    </div>
+    <div class="kucuk" style="margin-top:4px">Virgülle ayırın. Bu listedeki bölgeler <b>113 Depo</b>, sahadaki diğer tüm bölgeler <b>104 Depo</b> sayılır.</div>
+    <div class="sira" style="margin-top:12px">
+      <button type="button" class="ikincil" id="baglantiTestBtn">🔌 Bağlantıyı Test Et</button>
+      <button type="button" id="ayarKaydetBtn">Kaydet ve Veriyi Çek</button>
+    </div>
+    <div id="ayarMesaj"></div>
+  </section>
+
+  <!-- 4 DEPO SEÇİM KARTLARI -->
+  <section class="kart">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div>
+        <b style="font-size:15px">1. Sayılacak Depoyu Seçin</b>
+        <div class="kucuk">Her deponun sayımı ayrı hafızada saklanır; ertesi gün kaldığınız yerden devam edersiniz.</div>
+      </div>
+      <span class="badge" id="cihazKodRozet">Cihaz: -</span>
+    </div>
+    <div class="sira4" id="depoKartlar">
+      <button type="button" class="depo-kart d104 secili" data-depo="104">
+        <div>
+          <span class="dk-kod">104 DEPO</span>
+          <div class="dk-ad">Ana Saha (Pithana Dışı)</div>
+        </div>
+        <div>
+          <div class="dk-sayi" id="dSayi104">0</div>
+          <div class="dk-alt" id="dAlt104">Okutulan: 0</div>
+        </div>
+      </button>
+      <button type="button" class="depo-kart d113" data-depo="113">
+        <div>
+          <span class="dk-kod">113 DEPO</span>
+          <div class="dk-ad">Pithana Bölgesi</div>
+        </div>
+        <div>
+          <div class="dk-sayi" id="dSayi113">0</div>
+          <div class="dk-alt" id="dAlt113">Okutulan: 0</div>
+        </div>
+      </button>
+      <button type="button" class="depo-kart d106" data-depo="106">
+        <div>
+          <span class="dk-kod">106 DEPO</span>
+          <div class="dk-ad">Üretimdekiler</div>
+        </div>
+        <div>
+          <div class="dk-sayi" id="dSayi106">0</div>
+          <div class="dk-alt" id="dAlt106">Okutulan: 0</div>
+        </div>
+      </button>
+      <button type="button" class="depo-kart d101" data-depo="101">
+        <div>
+          <span class="dk-kod">101 DEPO</span>
+          <div class="dk-ad">Kullanılanlar</div>
+        </div>
+        <div>
+          <div class="dk-sayi" id="dSayi101">0</div>
+          <div class="dk-alt" id="dAlt101">Okutulan: 0</div>
+        </div>
+      </button>
+    </div>
+    <div class="kucuk" id="imhaBilgiSatir" style="margin-top:8px"></div>
+  </section>
+
+  <!-- CANLI KAMERA VE QR OKUMA -->
+  <section class="kart">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <b style="font-size:15px" id="aktifDepoBaslik">2. 104 Depo Sayımı</b>
+      <button type="button" class="tehlike mini" id="oturumSifirlaBtn">🗑️ Bu Depo Sayımını Sıfırla</button>
+    </div>
+
+    <div class="oturum-bilgi" id="oturumBilgiBar">
+      <span>Oturum hazırlanıyor…</span>
+    </div>
+
+    <div class="cam-wrap gizle" id="camWrap">
+      <video id="video" playsinline muted></video>
+      <div class="cam-guide"><span>Bidon QR kodunu çerçeveye tutun</span></div>
+      <div class="cam-chips" id="camChips"></div>
+      <div class="cam-toast gizle" id="camToast"></div>
+    </div>
+
+    <div class="sira">
+      <button type="button" id="kamAcBtn">📷 Kamerayı Aç</button>
+      <button type="button" class="ikincil" id="kamDurdurBtn">Durdur</button>
+    </div>
+    <div class="sira gizle" id="kamAraclar" style="margin-top:8px">
+      <button type="button" class="ikincil" id="fenerBtn">🔦 Fener</button>
+      <input id="zoomInput" type="range" class="gizle" aria-label="Yakınlaştır">
+    </div>
+
+    <div class="sira" style="margin-top:10px;grid-template-columns:1fr auto">
+      <input id="elleIdInput" placeholder="Bidon ID elle ekle (örn. 00551 veya BD-00551)" autocapitalize="characters" autocomplete="off">
+      <button type="button" id="elleEkleBtn" style="width:96px">Ekle</button>
+    </div>
+
+    <div style="margin-top:8px">
+      <label for="sayimNotInput" style="margin-top:4px">İsteğe Bağlı Çalışma Notu / Sıra (sayımı kısıtlamaz, yalnızca raporda bilgi olarak görünür)</label>
+      <input id="sayimNotInput" placeholder="Örn: Y2 sol sıra veya 1. koridor (boş bırakılabilir)" autocomplete="off">
+    </div>
+
+    <div id="islemMesaj"></div>
+
+    <!-- SON OKUTULANLAR -->
+    <div id="sonOkutulanWrap" class="gizle" style="margin-top:10px">
+      <div class="liste-kutu">
+        <div class="liste-baslik">
+          <span>⚡ Son Okutulanlar (yanlış okumayı ✕ ile geri alabilirsiniz)</span>
+          <span id="sonOkutulanAdet">0</span>
+        </div>
+        <div class="liste-govde" id="sonOkutulanListe" style="max-height:160px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÇOK CİHAZLI BİRLEŞTİRME & DEVAM -->
+  <section class="kart">
+    <b style="font-size:15px">3. Çok Cihazlı Birleştirme (2+ Telefon) & Yedek</b>
+    <div class="kucuk" style="margin-top:2px;margin-bottom:10px">
+      İki farklı cihaz aynı depoyu farklı uçlardan sayabilir. Sayım bitince 2. cihazdan <b>Sayım Dosyasını İndir</b> yapıp ana cihazda <b>Diğer Cihazları Birleştir</b> ile yükleyin; aynı bidon iki kez okutulduysa otomatik tekilleştirilir.
+    </div>
+    <div class="sira">
+      <button type="button" class="ikincil" id="jsonIndirBtn">📤 Bu Cihazın Sayımını İndir (.json)</button>
+      <button type="button" class="mavi" id="jsonBirlestirBtn">📥 Diğer Cihazları Birleştir (.json)</button>
+    </div>
+    <input type="file" id="jsonDosyaInput" accept=".json,application/json" multiple class="gizle">
+    <div id="birlestirMesaj"></div>
+  </section>
+
+  <!-- CANLI DEPO FARK RAPORU -->
+  <section class="kart">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div>
+        <b style="font-size:15px" id="raporBaslik">4. Depo Fark Raporu</b>
+        <div class="kucuk">Eksik, fazla, bölge kırılımı ve sayım sırasında üretime çıkanlar</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="ikincil mini" id="raporKopyalaBtn">📋 Özeti Kopyala</button>
+        <button type="button" class="mini" id="excelIndirBtn">📥 Excel İndir</button>
+      </div>
+    </div>
+
+    <div class="istat-grid" id="raporIstat"></div>
+
+    <!-- ÜRÜN BAZLI EKSİK / FAZLA -->
+    <div class="liste-kutu" style="margin-top:12px">
+      <div class="liste-baslik">
+        <span>📊 Hangisinden Ne Eksik / Fazla? (Ürün Bazlı)</span>
+        <span id="urunFarkSayi">0 ürün</span>
+      </div>
+      <div class="liste-govde" id="urunFarkListe"></div>
+    </div>
+
+    <!-- BÖLGE + ÜRÜN BAZLI EKSİKLER -->
+    <div class="liste-kutu" style="margin-top:12px;border-color:color-mix(in srgb,var(--hata) 35%,var(--cizgi))">
+      <div class="liste-baslik" style="background:var(--hata-acik);color:var(--hata)">
+        <span>📍 Hangi Bölgede Hangi Ürün Eksik? (Bölge + Ürün)</span>
+        <span id="bolgeUrunEksikSayi">0 eksik</span>
+      </div>
+      <div style="padding:8px 11px;border-bottom:1px solid var(--cizgi);background:var(--zemin)">
+        <select id="bolgeEksikFiltre" style="min-height:36px;font-size:12.5px;padding:4px 10px" aria-label="Bölgeye göre filtrele">
+          <option value="">Tüm Eksik Bölgeler</option>
+        </select>
+      </div>
+      <div class="liste-govde" id="bolgeUrunEksikListe" style="max-height:300px"></div>
+    </div>
+
+    <!-- BÖLGE KIRILIMI (BÖLGE GEÇMİŞİ KORUNUR) -->
+    <details class="panel-ac" id="bolgeOzetDetay">
+      <summary id="bolgeOzetBaslik">📍 Depo İçi Bölge Dağılımı (Y2, M1…)</summary>
+      <div class="liste-govde" id="bolgeOzetListe" style="margin-top:8px;max-height:200px"></div>
+    </details>
+
+    <!-- TARİH BAZLI FARKLAR -->
+    <details class="panel-ac" id="tarihFarkDetay">
+      <summary id="tarihFarkBaslik">📅 Ürün + Tarih Bazlı Eksik / Fazla</summary>
+      <div class="liste-govde" id="tarihFarkListe" style="margin-top:8px;max-height:200px"></div>
+    </details>
+
+    <!-- DETAY SEKMELERİ -->
+    <div class="sekme-bar" id="detaySekmeBar"></div>
+    <div class="liste-kutu" style="margin-top:8px">
+      <div class="liste-govde" id="detayListe" style="max-height:280px"></div>
+    </div>
+    <button type="button" class="ikincil gizle" id="dahaFazlaBtn" style="width:100%;margin-top:8px;min-height:38px;font-size:12.5px">Daha fazla göster</button>
+  </section>
+</main>
+
+<script>
+/* ============================================================================
+   YAKAMOZ DEPO BAZLI SAYIM MODÜLÜ (v1.1 — Tam İzole & Salt Okunur)
+   - Ana Bidon Takip tablosuna ASLA yazmaz (sıfır veri bozulma riski)
+   - 113 Depo: Pithana | 104 Depo: Diğer Sahalar | 106 Depo: Üretim | 101 Depo: Kullanılan
+   - IndexedDB kalıcı oturum (ertesi gün kaldığın yerden devam)
+   - Çok cihazlı JSON birleştirme + ID tekilleştirme
+============================================================================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const trBuyuk = s => (s || '').toString().trim().toLocaleUpperCase('tr-TR');
+const simdiStr = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Istanbul' });
+const bugunISO = () => simdiStr().slice(0, 10);
+const trNum = n => Number(n || 0).toLocaleString('tr-TR');
+
+const SABIT_SUNUCU_URL = 'https://script.google.com/macros/s/AKfycbygzwnrUgim-g8DSRKm7Dcxc_9tliTeB6QIr0RVHq-wtZm7WeKiHflYI2dOjmn1edy6PQ/exec';
+const DEPO_104_KATALOG = [["YMDOK 0001", "SALATALIK TURŞUSU NO.00"], ["YMDOK 0002", "SALATALIK TURŞUSU NO.0"], ["YMDOK 0003", "SALATALIK TURŞUSU NO.1"], ["YMDOK 0004", "SALATALIK TURŞUSU NO.2"], ["YMDOK 0005", "SALATALIK TURŞUSU NO.3"], ["YMDOK 0006", "SALATALIK TURŞUSU NO.2 - KAVANOZLUK"], ["YMDOK 0007", "DOĞRAMALIK SALATALIK TURŞUSU"], ["YMDOK 0008", "ÇORBACI BİBER TURŞUSU"], ["YMDOK 0009", "LAHANA TURŞUSU"], ["YMDOK 0010", "HAVUÇ TURŞUSU"], ["YMDOK 0011", "DOMATES TURŞUSU (YEŞİL)"], ["YMDOK 0012", "KELEK TURŞUSU"], ["YMDOK 0013", "KAPYA BİBER TURŞUSU"], ["YMDOK 0014", "ÇUBUK SALATALIK TURŞUSU NO.3"], ["YMDOK 0015", "SARIMSAK TURŞUSU KARIŞIK BOY"], ["YMDOK 0016", "SALAMURA YAPRAK"], ["YMDOK 0017", "KIRMIZI PANCAR TURŞUSU"], ["YMDOK 0018", "ACI BİBER TURŞUSU"], ["YMDOK 0019", "BİBERİYE (SARI) TURŞUSU"], ["YMDOK 0020", "SARI YAKAN ACI BİBER TURŞUSU"], ["YMDOK 0021", "JALAPENO BİBER TURŞUSU"], ["YMDOK 0022", "KIRMIZILI ACI BİBER TURŞUSU"], ["YMDOK 0023", "KIRMIZILI BİBERİYE TURŞUSU"], ["YMDOK 0024", "KARDOLA BİBER TURŞUSU"], ["YMDOK 0025", "MAKEDON BİBER TURŞUSU"], ["YMDOK 0026", "TOPA BİBER (DOMATES BİBERİ) TURŞUSU"], ["YMDOK 0027", "ACUR TURŞUSU NO.0 (MİDYAT)"], ["YMDOK 0028", "KARIŞIK TURŞU (PET-KOVA-TNK)"], ["YMDOK 0029", "ŞEFTALİ ÇAĞLASI TURŞUSU"], ["YMDOK 0030", "ÇUBUK SALATALIK TURŞUSU NO.1 - ÇORUM"], ["YMDOK 0031", "KIRMIZILI JALAPENO BİBER TURŞUSU"], ["YMDOK 0032", "ÜÇBURUN BİBER TURŞUSU"], ["YMDOK 0033", "ÇUBUK SALATALIK TURŞUSU NO.0 - ANKARA"], ["YMDOK 0034", "ÇUBUK SALATALIK TURŞUSU NO.1 - ANKARA"], ["YMDOK 0035", "ÇUBUK SALATALIK TURŞUSU NO.2 - ÇORUM"], ["YMDOK 0036", "KELEK (KAVANOZLUK)"], ["YMDOK 0037", "KAPARİ TURŞUSU"], ["YMDOK 0039", "ACUR TURŞUSU NO.1 (MİDYAT)"], ["YMDOK 0041", "SARIMSAK TURŞUSU ORTA BOY -TAŞKÖPRÜ"], ["YMDOK 0042", "KARIŞIK TURŞU (720ML-1300ML-1700ML-1,5LT)"], ["YMDOK 0044", "SOSLU LAHANA TURŞUSU"], ["YMDOK 0045", "KİRAZ BİBER TURŞUSU"], ["YMDOK 0046", "FASULYE TURŞUSU"], ["YMDOK 0047", "PEZİK TURŞUSU"], ["YMDOK 0048", "ÇUBUK SALATALIK TURŞUSU NO.00 - ANKARA"], ["YMDOK 0049", "ACUR TURŞUSU NO.2 (MİDYAT)"], ["YMDOK 0050", "SALATALIK TURŞUSU NO.3 - HALKA DİLİMLİ"], ["YMDOK 0051", "ACUR TURŞUSU (ANTEP)"], ["YMDOK 0052", "DOMATES TURŞUSU (KIRMIZI)"], ["YMDOK 0053", "PAPAZ ERİĞİ TURŞUSU"], ["YMDOK 90005", "DEREOTU"], ["YMDOK 903", "SALATALIK TURŞUSU NO.1-(1)"], ["YMDOK 904", "SALATALIK TURŞUSU NO.2-(2)"], ["YMDOK 905", "SALATALIK TURŞUSU NO.3-(3)"]];
+const KISA_ESLESME = {
+  'ACI BİBER': 'YMDOK 0018',
+  'ACI BIBER': 'YMDOK 0018',
+  'BİBERİYE': 'YMDOK 0019',
+  'BIBERIYE': 'YMDOK 0019',
+  'SARI BİBERİYE': 'YMDOK 0019',
+  'SARI YAKAN': 'YMDOK 0020',
+  'SARI YAKAN ACI BİBER': 'YMDOK 0020',
+  'JALAPENO': 'YMDOK 0021',
+  'JALAPENO BİBER': 'YMDOK 0021',
+  'KIRMIZILI ACI BİBER': 'YMDOK 0022',
+  'KIRMIZILI BİBERİYE': 'YMDOK 0023',
+  'KARDOLA': 'YMDOK 0024',
+  'KARDOLA BİBER': 'YMDOK 0024',
+  'MAKEDON': 'YMDOK 0025',
+  'MAKEDON BİBER': 'YMDOK 0025',
+  'TOPA BİBER': 'YMDOK 0026',
+  'DOMATES BİBERİ': 'YMDOK 0026',
+  'LAHANA': 'YMDOK 0009',
+  'SOSLU LAHANA': 'YMDOK 0044',
+  'HAVUÇ': 'YMDOK 0010',
+  'KELEK': 'YMDOK 0012',
+  'KAPYA': 'YMDOK 0013',
+  'KAPYA BİBER': 'YMDOK 0013',
+  'ÇORBACI': 'YMDOK 0008',
+  'ÇORBACI BİBER': 'YMDOK 0008',
+  'YAPRAK': 'YMDOK 0016',
+  'SALAMURA YAPRAK': 'YMDOK 0016',
+  'PANCAR': 'YMDOK 0017',
+  'KIRMIZI PANCAR': 'YMDOK 0017',
+  'ÜÇBURUN': 'YMDOK 0032',
+  'ÜÇBURUN BİBER': 'YMDOK 0032',
+  'KAPARİ': 'YMDOK 0037',
+  'KİRAZ BİBER': 'YMDOK 0045',
+  'FASULYE': 'YMDOK 0046',
+  'PEZİK': 'YMDOK 0047',
+  'PAPAZ ERİĞİ': 'YMDOK 0053',
+  'ŞEFTALİ ÇAĞLASI': 'YMDOK 0029',
+  'DEREOTU': 'YMDOK 90005',
+  'YEŞİL DOMATES': 'YMDOK 0011',
+  'KIRMIZI DOMATES': 'YMDOK 0052',
+  'DOĞRAMALIK SALATALIK': 'YMDOK 0007',
+  'SALATALIK NO.00': 'YMDOK 0001',
+  'SALATALIK NO.0': 'YMDOK 0002',
+  'SALATALIK NO.1': 'YMDOK 0003',
+  'SALATALIK NO.2': 'YMDOK 0004',
+  'SALATALIK NO.3': 'YMDOK 0005'
+};
+
+const CIHAZ_KODU = (() => {
+  try {
+    let k = localStorage.getItem('bt_cihaz_kod');
+    if(!k){
+      k = 'C' + Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      localStorage.setItem('bt_cihaz_kod', k);
+    }
+    return k;
+  } catch(e) { return 'C001'; }
+})();
+
+const AYAR = {
+  url: (localStorage.getItem('bt_url') || SABIT_SUNUCU_URL).trim() || SABIT_SUNUCU_URL,
+  sifre: (localStorage.getItem('bt_sifre') || localStorage.getItem('yakamoz_sifre') || '').trim(),
+  operator: (localStorage.getItem('bt_op') || localStorage.getItem('yakamoz_op') || 'Yakamoz Sayım').trim(),
+  pithanaKodlar: (localStorage.getItem('bt_pithana_kodlar') || 'PİTHANA, 113').trim()
+};
+
+const DEPO_AD = {
+  '104': '104 Depo (Ana Saha)',
+  '113': '113 Depo (Pithana)',
+  '106': '106 Depo (Üretimde)',
+  '101': '101 Depo (Kullanılanlar)',
+  'IMHA': 'İmha'
+};
+
+function stokCoz(ham){
+  const s = trBuyuk(ham);
+  if(!s) return { kod:'', ad:'', tam:'' };
+  for(const [kod, ad] of DEPO_104_KATALOG){
+    const ku = trBuyuk(kod), au = trBuyuk(ad);
+    if(s === `${ku} - ${au}` || s === ku || s === au || s.startsWith(ku + ' ') || s.startsWith(ku + '-')){
+      return { kod, ad, tam:`${kod} - ${ad}` };
+    }
+  }
+  const kisaKod = KISA_ESLESME[s];
+  if(kisaKod){
+    const bulunan = DEPO_104_KATALOG.find(([k]) => k === kisaKod);
+    if(bulunan) return { kod:bulunan[0], ad:bulunan[1], tam:`${bulunan[0]} - ${bulunan[1]}` };
+  }
+  for(const [kod, ad] of DEPO_104_KATALOG){
+    const kisaAd = trBuyuk(ad).replace(/\s*TURŞUSU\s*/g, ' ').trim();
+    if(s === kisaAd) return { kod, ad, tam:`${kod} - ${ad}` };
+  }
+  const m = /^(YMDOK\s*\d+)\s*[-–:]\s*(.+)$/i.exec(s);
+  if(m) return { kod:m[1].toUpperCase(), ad:m[2].trim(), tam:`${m[1].toUpperCase()} - ${m[2].trim()}` };
+  return { kod:'', ad:s, tam:s };
+}
+const urunNorm = ham => stokCoz(ham).tam;
+
+function bolgeNorm(ham){
+  let s = trBuyuk(ham);
+  if(!s) return '';
+  s = s.replace(/[\s-]*(?:BÖLGESİ|BOLGESI|BÖLGE|BOLGE|ALANI|ALAN)$/i, '').trim();
+  s = s.replace(/\s+/g, ' ');
+  s = s.replace(/\b([A-ZÇĞİÖŞÜ]{1,3})[\s-]+(\d+)\b/g, '$1$2');
+  s = s.replace(/\b(\d+)[\s-]+([A-ZÇĞİÖŞÜ]{1,2})\b/g, '$1$2');
+  return s.trim();
+}
+
+function seriNoCoz(t){
+  const m = /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})(?:\s*-\s*(\d{1,4}))?$/.exec((t || '').trim());
+  if(!m) return null;
+  const gg = m[1].padStart(2, '0'), aa = m[2].padStart(2, '0'), yyyy = m[3];
+  return { bazTarih:`${gg}.${aa}.${yyyy}`, iso:`${yyyy}-${aa}-${gg}` };
+}
+function bazTarihAl(t){
+  const c = seriNoCoz(t);
+  return c ? c.bazTarih : ((t || '').trim() || '(tarih yok)');
+}
+function tarihSirala(a, b){
+  const ca = seriNoCoz(a), cb = seriNoCoz(b);
+  if(ca && cb) return ca.iso.localeCompare(cb.iso);
+  if(ca) return -1;
+  if(cb) return 1;
+  return String(a).localeCompare(String(b), 'tr');
+}
+
+function idTemizle(ham){
+  if(!ham) return '';
+  const m = /[?&#](?:id|bidon)=([^&#]+)/i.exec(ham);
+  return decodeURIComponent(m ? m[1] : ham).trim();
+}
+
+function etkinDurum(b){
+  if(!b) return '';
+  if(b.durum === 'KULLANILDI') return 'KULLANILDI';
+  if(b.durum === 'IMHA') return 'IMHA';
+  return b.durum || 'SAHADA';
+}
+const DURUM_AD = { SAHADA:'Sahada', URETIMDE:'Üretimde', KULLANILDI:'Kullanıldı', IMHA:'İmha' };
+
+function pithanaEslesmeListesi(){
+  const parcalar = String(AYAR.pithanaKodlar || 'PİTHANA, 113')
+    .split(',')
+    .map(x => bolgeNorm(x))
+    .filter(Boolean);
+  return parcalar.length ? parcalar : ['PİTHANA', '113'];
+}
+
+function pithanaBolgesiMi(bolgeHam){
+  const nb = bolgeNorm(bolgeHam);
+  if(!nb) return false;
+  const ascii = nb.replace(/İ/g, 'I').replace(/Ş/g, 'S').replace(/Ç/g, 'C').replace(/Ğ/g, 'G').replace(/Ö/g, 'O').replace(/Ü/g, 'U');
+  if(ascii.includes('PITHANA') || nb === '113' || nb.startsWith('113 ')) return true;
+  const liste = pithanaEslesmeListesi();
+  return liste.some(k => {
+    const ka = k.replace(/İ/g, 'I').replace(/Ş/g, 'S').replace(/Ç/g, 'C').replace(/Ğ/g, 'G').replace(/Ö/g, 'O').replace(/Ü/g, 'U');
+    return nb === k || ascii === ka || (ka.length >= 3 && ascii.includes(ka));
+  });
+}
+
+function depoKoduBul(b){
+  const d = etkinDurum(b);
+  if(d === 'IMHA') return 'IMHA';
+  if(d === 'KULLANILDI') return '101';
+  if(d === 'URETIMDE') return '106';
+  return pithanaBolgesiMi(b.bolge) ? '113' : '104';
+}
+
+/* ---------- VERİ KATMANI (IndexedDB: Ayrı Sayım DB + Ana DB Salt Okunur Yedek) ---------- */
+const SAYIM_DB_AD = 'YakamozDepoSayimDB';
+const SAYIM_STORE = 'oturumlar';
+let sayimDbRef = null;
+
+function sayimDbAc(){
+  if(sayimDbRef) return Promise.resolve(sayimDbRef);
+  return new Promise((ok, no) => {
+    if(!window.indexedDB){ no(new Error('IndexedDB yok')); return; }
+    const req = indexedDB.open(SAYIM_DB_AD, 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(SAYIM_STORE)) db.createObjectStore(SAYIM_STORE, { keyPath:'anahtar' });
+    };
+    req.onsuccess = e => { sayimDbRef = e.target.result; ok(sayimDbRef); };
+    req.onerror = () => no(req.error);
+  });
+}
+
+async function sayimIdbYaz(anahtar, veri){
+  try{
+    const db = await sayimDbAc();
+    return new Promise(ok => {
+      const tx = db.transaction(SAYIM_STORE, 'readwrite');
+      tx.objectStore(SAYIM_STORE).put({ anahtar, zaman:simdiStr(), veri });
+      tx.oncomplete = () => ok(true);
+      tx.onerror = () => ok(false);
+    });
+  }catch(e){ return false; }
+}
+
+async function sayimIdbOku(anahtar){
+  try{
+    const db = await sayimDbAc();
+    return new Promise(ok => {
+      const tx = db.transaction(SAYIM_STORE, 'readonly');
+      const req = tx.objectStore(SAYIM_STORE).get(anahtar);
+      req.onsuccess = () => ok(req.result ? req.result.veri : null);
+      req.onerror = () => ok(null);
+    });
+  }catch(e){ return null; }
+}
+
+// Ana uygulamanın IndexedDB kasasından salt okunur çevrimdışı yedek okuma (ASLA yazmaz!)
+async function anaKasaSaltOkunurOku(){
+  return new Promise(ok => {
+    if(!window.indexedDB){ ok(null); return; }
+    try{
+      const req = indexedDB.open('YakamozBidonKasaDB', 1);
+      req.onsuccess = e => {
+        const db = e.target.result;
+        if(!db.objectStoreNames.contains('snapshots')){ db.close(); ok(null); return; }
+        const tx = db.transaction('snapshots', 'readonly');
+        const g = tx.objectStore('snapshots').get('CANLI_SON');
+        g.onsuccess = () => { const r = g.result; db.close(); ok(r && r.veri ? r.veri : null); };
+        g.onerror = () => { db.close(); ok(null); };
+      };
+      req.onerror = () => ok(null);
+    }catch(e){ ok(null); }
+  });
+}
+
+/* ---------- UYGULAMA DURUMU ---------- */
+let DB = { bidonlar: [], hareketler: [], sonNo: {}, urunler: [] };
+let bidonMap = new Map();
+let bidonOnekSet = new Set(['BD-']);
+let aktifDepo = localStorage.getItem('bt_sayim_aktif_depo') || '104';
+let aktifSekme = 'eksik';
+let detayLimit = 100;
+let oturumlar = {}; // depo -> { depo, baslangic, sonGuncelleme, kayitlar: { [id]: { zaman, cihaz, op, not } }, birlesenCihazlar: [] }
+let sonRaporMetni = '';
+
+function bidonIndeksle(){
+  const m = new Map();
+  const onek = new Set(['BD-']);
+  Object.keys(DB.sonNo || {}).forEach(k => { if(k) onek.add(k.toUpperCase()); });
+  (DB.bidonlar || []).forEach(b => {
+    if(!b || b.id === undefined) return;
+    const id = String(b.id).trim();
+    m.set(id, b);
+    const pm = /^[^0-9]*-/.exec(id);
+    if(pm && pm[0]) onek.add(pm[0].toUpperCase());
+  });
+  bidonMap = m;
+  bidonOnekSet = onek;
+}
+
+function bul(id){ return bidonMap.get(String(id || '').trim()); }
+function bidonKoduMu(kod){
+  const u = String(kod || '').trim().toUpperCase();
+  if(!u) return false;
+  for(const p of bidonOnekSet){ if(u.startsWith(p)) return true; }
+  return /^\d{2,}-\d+$/.test(u);
+}
+function kisaIdBul(q){
+  const t = trBuyuk(q);
+  if(!t) return null;
+  if(bidonMap.has(t)) return bidonMap.get(t);
+  let tek = null, say = 0;
+  for(const [id, b] of bidonMap.entries()){
+    const uid = id.toUpperCase();
+    if(uid === t) return b;
+    if(uid.endsWith(t)){ tek = b; say++; if(say > 1) break; }
+  }
+  return say === 1 ? tek : null;
+}
+
+function oturumAl(depo){
+  if(!oturumlar[depo]){
+    oturumlar[depo] = {
+      depo,
+      baslangic: simdiStr(),
+      sonGuncelleme: simdiStr(),
+      kayitlar: {},
+      birlesenCihazlar: []
+    };
+  }
+  return oturumlar[depo];
+}
+
+let _oturumKayitT = null;
+function oturumKaydetGec(depo){
+  const ot = oturumAl(depo);
+  ot.sonGuncelleme = simdiStr();
+  clearTimeout(_oturumKayitT);
+  _oturumKayitT = setTimeout(() => { sayimIdbYaz('OTURUM_' + depo, ot); }, 120);
+}
+async function oturumKaydetHemen(depo){
+  clearTimeout(_oturumKayitT);
+  const ot = oturumAl(depo);
+  ot.sonGuncelleme = simdiStr();
+  await sayimIdbYaz('OTURUM_' + depo, ot);
+}
+
+function mesaj(id, metin, tur = 'bilgi'){
+  const el = $(id);
+  if(el) el.innerHTML = metin ? `<div class="durum ${tur}">${esc(metin)}</div>` : '';
+}
+
+/* ---------- SUNUCUDAN SALT OKUNUR VERİ ÇEKME ---------- */
+async function sunucudanListeCek(url, sifre){
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
+  let resp;
+  try{
+    resp = await fetch(url, {
+      method:'POST',
+      redirect:'follow',
+      credentials:'omit',
+      headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+      body: JSON.stringify({ islem:'liste', kompakt:true, hareketGun:14, sifre }),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  } finally { if(tid) clearTimeout(tid); }
+  const txt = await resp.text();
+  let j;
+  try{ j = JSON.parse(txt); }catch(e){ throw new Error('Sunucu geçerli JSON döndürmedi. Bağlantı adresini kontrol edin.'); }
+  if(!j.ok) throw new Error(j.hata || 'Sunucu isteği reddetti.');
+  const bidonlar = j.bidonlarK
+    ? j.bidonlarK.map(r => ({ id:r[0], urun:r[1], tarih:r[2], kisi:r[3], mense:r[4], durum:r[5], giris:r[6], son:r[7], bolge:r[8] }))
+    : (j.bidonlar || []);
+  return { bidonlar, hareketler:j.hareketler || [], sonNo:j.sonNo || {}, urunler:j.urunler || [] };
+}
+
+async function veriyiYukle(sessiz){
+  const etiket = $('veriDurumEtiket');
+  if(!AYAR.url || !AYAR.sifre){
+    if(etiket) etiket.textContent = 'Şifre gerekli → Ayarlar';
+    $('ayarPanel').classList.remove('gizle');
+    ayarFormDoldur();
+    return;
+  }
+  if(etiket) etiket.textContent = 'Sunucudan çekiliyor…';
+  if($('veriYenileBtn')) $('veriYenileBtn').disabled = true;
+  try{
+    const yeniDb = await sunucudanListeCek(AYAR.url, AYAR.sifre);
+    DB = yeniDb;
+    bidonIndeksle();
+    await sayimIdbYaz('SON_VERI_CACHE', { zaman:simdiStr(), db:DB });
+    if(etiket) etiket.textContent = `✓ ${trNum(DB.bidonlar.length)} bidon (${simdiStr().slice(11, 16)})`;
+    ekraniCiz();
+  }catch(err){
+    console.warn('Sunucu okuma hatasi:', err);
+    if(DB.bidonlar.length){
+      if(etiket) etiket.textContent = `Çevrimdışı (${trNum(DB.bidonlar.length)} bidon hafızada)`;
+      if(!sessiz) mesaj('islemMesaj', 'Sunucuya ulaşılamadı, cihazdaki son kayıtla sayıma devam edebilirsiniz: ' + err.message, 'uyari');
+    } else {
+      if(etiket) etiket.textContent = 'Bağlantı hatası';
+      mesaj('islemMesaj', 'Veri alınamadı: ' + err.message, 'hata');
+      $('ayarPanel').classList.remove('gizle');
+      ayarFormDoldur();
+    }
+  } finally {
+    if($('veriYenileBtn')) $('veriYenileBtn').disabled = false;
+  }
+}
+
+/* ---------- SES & KAMERA BİLDİRİMİ ---------- */
+let ac = null, toastT = null, flashT = null;
+function bip(iyi){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = iyi ? 880 : 310;
+    g.gain.value = 0.14;
+    o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.085);
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate(iyi ? 35 : [55, 40, 55]);
+}
+function camBildir(tur, baslik, alt){
+  const t = $('camToast'), w = $('camWrap');
+  if(!t || !w) return;
+  t.className = 'cam-toast ' + tur;
+  t.innerHTML = esc(baslik) + (alt ? `<small>${esc(alt)}</small>` : '');
+  w.classList.remove('flash-ok', 'flash-warn', 'flash-err', 'flash-info');
+  void w.offsetWidth;
+  w.classList.add('flash-' + tur);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.add('gizle'), tur === 'ok' ? 1600 : 2700);
+  clearTimeout(flashT);
+  flashT = setTimeout(() => w.classList.remove('flash-' + tur), 450);
+}
+
+/* ---------- DEPO SAYIM ANALİZİ ---------- */
+function depoSayimAnaliz(){
+  const ot = oturumAl(aktifDepo);
+  const kayitlar = ot.kayitlar || {};
+  const okunanIdler = Object.keys(kayitlar);
+  const okunanSet = new Set(okunanIdler);
+  const baslangic = ot.baslangic || '';
+
+  const beklenen = [];
+  const sayimdaCikan = [];
+
+  // Sayım başlangıcından sonra bu depodan çıkış/kullanım/imha olmuş bidonları bul (yalancı eksik olmasın)
+  const cikisHareketIdSet = new Set();
+  if(baslangic && (aktifDepo === '104' || aktifDepo === '113')){
+    (DB.hareketler || []).forEach(h => {
+      if(String(h.zaman || '') >= baslangic && (h.islem === 'CIKIS' || h.islem === 'KULLANILDI' || h.islem === 'IMHA')){
+        cikisHareketIdSet.add(String(h.id));
+      }
+    });
+  }
+
+  (DB.bidonlar || []).forEach(b => {
+    const dKod = depoKoduBul(b);
+    if(dKod === aktifDepo){
+      beklenen.push(b);
+    } else if(baslangic && (aktifDepo === '104' || aktifDepo === '113') && (dKod === '106' || dKod === '101' || dKod === 'IMHA')){
+      const eskiDepoPithana = pithanaBolgesiMi(b.bolge);
+      const buDepodanMi = (aktifDepo === '113' && eskiDepoPithana) || (aktifDepo === '104' && !eskiDepoPithana);
+      if(buDepodanMi && !okunanSet.has(String(b.id)) && (cikisHareketIdSet.has(String(b.id)) || String(b.son || '') >= baslangic)){
+        sayimdaCikan.push(b);
+      }
+    }
+  });
+
+  const beklenenMap = new Map(beklenen.map(b => [String(b.id), b]));
+  const yerinde = [], farkliDepo = [], kayitsiz = [];
+
+  okunanIdler.forEach(id => {
+    const b = bul(id);
+    if(!b){
+      kayitsiz.push({ id, meta:kayitlar[id] });
+    } else if(beklenenMap.has(String(b.id))){
+      yerinde.push(b);
+    } else {
+      farkliDepo.push(b);
+    }
+  });
+
+  const eksik = beklenen.filter(b => !okunanSet.has(String(b.id)));
+  const idSirala = (a, b) => String(a.id).localeCompare(String(b.id), 'tr', { numeric:true });
+  eksik.sort(idSirala);
+  yerinde.sort(idSirala);
+  farkliDepo.sort(idSirala);
+  kayitsiz.sort(idSirala);
+  sayimdaCikan.sort(idSirala);
+
+  // Ürün, Bölge, Bölge+Ürün ve Ürün+Tarih bazlı farklar
+  const urunMap = {}, bolgeMap = {}, bolgeUrunMap = {}, tarihMap = {};
+  const ekleU = (u, alan) => {
+    if(!urunMap[u]) urunMap[u] = { urun:u, beklenen:0, yerinde:0, eksik:0, fazla:0 };
+    urunMap[u][alan]++;
+  };
+  const ekleB = (bol, alan) => {
+    const k = bol || '(bölgesiz)';
+    if(!bolgeMap[k]) bolgeMap[k] = { bolge:k, beklenen:0, yerinde:0, eksik:0, fazla:0 };
+    bolgeMap[k][alan]++;
+  };
+  const ekleBU = (bol, u, alan) => {
+    const bk = bol || '(bölgesiz)';
+    const k = `${bk}|${u}`;
+    if(!bolgeUrunMap[k]) bolgeUrunMap[k] = { bolge:bk, urun:u, beklenen:0, yerinde:0, eksik:0 };
+    bolgeUrunMap[k][alan]++;
+  };
+  const ekleT = (u, bt, alan) => {
+    const k = `${u}|${bt}`;
+    if(!tarihMap[k]) tarihMap[k] = { urun:u, tarih:bt, beklenen:0, yerinde:0, eksik:0, fazla:0 };
+    tarihMap[k][alan]++;
+  };
+
+  beklenen.forEach(b => {
+    const u = urunNorm(b.urun) || '(ürün yok)', bol = bolgeNorm(b.bolge), bt = bazTarihAl(b.tarih);
+    ekleU(u, 'beklenen'); ekleB(bol, 'beklenen'); ekleBU(bol, u, 'beklenen'); ekleT(u, bt, 'beklenen');
+  });
+  yerinde.forEach(b => {
+    const u = urunNorm(b.urun) || '(ürün yok)', bol = bolgeNorm(b.bolge), bt = bazTarihAl(b.tarih);
+    ekleU(u, 'yerinde'); ekleB(bol, 'yerinde'); ekleBU(bol, u, 'yerinde'); ekleT(u, bt, 'yerinde');
+  });
+  eksik.forEach(b => {
+    const u = urunNorm(b.urun) || '(ürün yok)', bol = bolgeNorm(b.bolge), bt = bazTarihAl(b.tarih);
+    ekleU(u, 'eksik'); ekleB(bol, 'eksik'); ekleBU(bol, u, 'eksik'); ekleT(u, bt, 'eksik');
+  });
+  farkliDepo.forEach(b => {
+    const u = urunNorm(b.urun) || '(ürün yok)', bol = bolgeNorm(b.bolge), bt = bazTarihAl(b.tarih);
+    ekleU(u, 'fazla'); ekleB(bol ? `Farklı: ${DEPO_AD[depoKoduBul(b)] || depoKoduBul(b)} (${bol})` : `Farklı: ${DEPO_AD[depoKoduBul(b)] || depoKoduBul(b)}`, 'fazla');
+    ekleT(u, bt, 'fazla');
+  });
+
+  const durumTxt = r => (r.eksik && r.fazla) ? `${r.eksik} Eksik / ${r.fazla} Fazla` : r.eksik ? `${r.eksik} Eksik` : r.fazla ? `${r.fazla} Fazla` : 'Tam ✓';
+
+  const urunSatir = Object.values(urunMap).map(r => {
+    const fiili = r.yerinde + r.fazla;
+    return Object.assign({}, r, { fiili, net: fiili - r.beklenen, durum: durumTxt(r) });
+  }).sort((x, y) => {
+    const fx = (x.eksik + x.fazla) > 0 ? 1 : 0, fy = (y.eksik + y.fazla) > 0 ? 1 : 0;
+    if(fy !== fx) return fy - fx;
+    return (y.eksik + y.fazla) - (x.eksik + x.fazla) || y.beklenen - x.beklenen || x.urun.localeCompare(y.urun, 'tr');
+  });
+  if(kayitsiz.length){
+    urunSatir.push({
+      urun: '(KAYITSIZ QR - SİSTEMDE YOK)',
+      beklenen:0, yerinde:0, eksik:0, fazla:kayitsiz.length,
+      fiili:kayitsiz.length, net:kayitsiz.length, durum:`${kayitsiz.length} Kayıtsız Fazla`
+    });
+  }
+
+  const bolgeSatir = Object.values(bolgeMap).map(r => {
+    const fiili = r.yerinde + r.fazla;
+    return Object.assign({}, r, { fiili, net: fiili - r.beklenen, durum: durumTxt(r) });
+  }).sort((x, y) => y.beklenen - x.beklenen || y.fiili - x.fiili || x.bolge.localeCompare(y.bolge, 'tr'));
+
+  const tarihSatir = Object.values(tarihMap).map(r => {
+    const fiili = r.yerinde + r.fazla;
+    return Object.assign({}, r, { fiili, net: fiili - r.beklenen, durum: durumTxt(r) });
+  }).sort((x, y) => {
+    const fx = (x.eksik + x.fazla) > 0 ? 1 : 0, fy = (y.eksik + y.fazla) > 0 ? 1 : 0;
+    if(fy !== fx) return fy - fx;
+    return (y.eksik + y.fazla) - (x.eksik + x.fazla) || x.urun.localeCompare(y.urun, 'tr') || tarihSirala(x.tarih, y.tarih);
+  });
+
+  const bolgeUrunSatir = Object.values(bolgeUrunMap).map(r => Object.assign({}, r, {
+    durum: r.eksik > 0 ? `${r.eksik} Eksik` : 'Tam ✓'
+  })).sort((x, y) => {
+    const ex = x.eksik > 0 ? 1 : 0, ey = y.eksik > 0 ? 1 : 0;
+    if(ey !== ex) return ey - ex;
+    return y.eksik - x.eksik || x.bolge.localeCompare(y.bolge, 'tr') || y.beklenen - x.beklenen || x.urun.localeCompare(y.urun, 'tr');
+  });
+
+  const bolgeEksikGrupMap = {};
+  bolgeUrunSatir.forEach(r => {
+    if(r.eksik <= 0) return;
+    if(!bolgeEksikGrupMap[r.bolge]){
+      const bBilgi = bolgeMap[r.bolge] || { beklenen:0, yerinde:0, eksik:0 };
+      bolgeEksikGrupMap[r.bolge] = {
+        bolge: r.bolge,
+        toplamEksik: 0,
+        toplamBeklenen: bBilgi.beklenen,
+        toplamYerinde: bBilgi.yerinde,
+        urunler: []
+      };
+    }
+    bolgeEksikGrupMap[r.bolge].toplamEksik += r.eksik;
+    bolgeEksikGrupMap[r.bolge].urunler.push(r);
+  });
+  const bolgeEksikGruplar = Object.values(bolgeEksikGrupMap)
+    .sort((a, b) => b.toplamEksik - a.toplamEksik || a.bolge.localeCompare(b.bolge, 'tr'));
+
+  return { depo:aktifDepo, oturum:ot, okunanSayi:okunanIdler.length, beklenen, yerinde, eksik, farkliDepo, kayitsiz, sayimdaCikan, urunSatir, bolgeSatir, bolgeUrunSatir, bolgeEksikGruplar, tarihSatir };
+}
+
+/* ---------- EKRAN ÇİZİMİ ---------- */
+function depoKartlariniCiz(){
+  const say = { '104':0, '113':0, '106':0, '101':0, 'IMHA':0 };
+  (DB.bidonlar || []).forEach(b => {
+    const d = depoKoduBul(b);
+    if(say[d] !== undefined) say[d]++;
+  });
+  ['104', '113', '106', '101'].forEach(d => {
+    if($('dSayi' + d)) $('dSayi' + d).textContent = trNum(say[d]);
+    const okAdet = Object.keys((oturumlar[d] && oturumlar[d].kayitlar) || {}).length;
+    if($('dAlt' + d)) $('dAlt' + d).textContent = okAdet ? `Sayım sürüyor: ${trNum(okAdet)} okutuldu` : 'Sayıma hazır';
+  });
+  document.querySelectorAll('.depo-kart').forEach(btn => {
+    btn.classList.toggle('secili', btn.dataset.depo === aktifDepo);
+  });
+  if($('imhaBilgiSatir')){
+    $('imhaBilgiSatir').textContent = say.IMHA ? `Not: Sistemde ${trNum(say.IMHA)} adet İmha kayıtlı bidon depo stokları dışında tutulur.` : '';
+  }
+}
+
+function sonOkutulanlariCiz(ot){
+  const liste = Object.entries(ot.kayitlar || {})
+    .sort((a, b) => String(b[1].zaman || '').localeCompare(String(a[1].zaman || '')));
+  $('sonOkutulanWrap').classList.toggle('gizle', !liste.length);
+  $('sonOkutulanAdet').textContent = `${trNum(liste.length)} okutma`;
+  if(!liste.length) return;
+  $('sonOkutulanListe').innerHTML = liste.slice(0, 15).map(([id, meta]) => {
+    const b = bul(id);
+    const dKod = b ? depoKoduBul(b) : '';
+    const durumRenk = !b ? 'var(--hata)' : (dKod === aktifDepo ? 'var(--ok)' : 'var(--bidon)');
+    const durumNot = !b ? 'Kayıtsız' : (dKod === aktifDepo ? `✓ ${bolgeNorm(b.bolge) || 'Bölgesiz'}` : `📍 ${dKod} Depo`);
+    const bilgi = b ? [urunNorm(b.urun), b.tarih].filter(Boolean).join(' · ') : 'Sistemde kayıtlı değil';
+    return `<div class="satir">
+      <div class="satir-sol">
+        <b>${esc(id)}</b> <span style="font-size:11.5px;font-weight:700;color:${durumRenk}">${esc(durumNot)}</span>
+        <div class="kucuk">${esc(bilgi)} · ${esc((meta.zaman || '').slice(11, 19))} · ${esc(meta.cihaz || '')}${meta.not ? ' · ' + esc(meta.not) : ''}</div>
+      </div>
+      <button type="button" class="ikincil mini" data-sil-id="${esc(id)}" aria-label="Listeden çıkar">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function ekraniCiz(){
+  $('cihazKodRozet').textContent = `Cihaz: ${CIHAZ_KODU}`;
+  depoKartlariniCiz();
+  const a = depoSayimAnaliz();
+  const ot = a.oturum;
+  const depoEtiket = DEPO_AD[aktifDepo] || (aktifDepo + ' Depo');
+
+  $('aktifDepoBaslik').textContent = `2. ${depoEtiket} Sayımı`;
+  $('raporBaslik').textContent = `4. ${depoEtiket} Fark Raporu`;
+
+  const cihazlar = new Set();
+  Object.values(ot.kayitlar || {}).forEach(m => { if(m && m.cihaz) cihazlar.add(m.cihaz); });
+  $('oturumBilgiBar').innerHTML = `
+    <span><b>Başlangıç:</b> ${esc((ot.baslangic || '').slice(0, 16))} · <b>Son okutma:</b> ${esc((ot.sonGuncelleme || '').slice(0, 16))}</span>
+    <span><b>Katılan cihaz:</b> ${cihazlar.size ? esc([...cihazlar].join(', ')) : esc(CIHAZ_KODU)} · <b>Hafıza:</b> Otomatik kayıt ✓</span>`;
+
+  if($('camChips')){
+    $('camChips').innerHTML =
+      `<span class="chip ok">✓ ${trNum(a.yerinde.length)} / ${trNum(a.beklenen.length)}</span>` +
+      (a.eksik.length ? `<span class="chip info">Eksik ${trNum(a.eksik.length)}</span>` : '') +
+      (a.farkliDepo.length ? `<span class="chip warn">📍 Farklı ${trNum(a.farkliDepo.length)}</span>` : '') +
+      (a.kayitsiz.length ? `<span class="chip err">✕ Kayıtsız ${trNum(a.kayitsiz.length)}</span>` : '');
+  }
+
+  sonOkutulanlariCiz(ot);
+
+  const toplamFazla = a.farkliDepo.length + a.kayitsiz.length;
+  $('raporIstat').innerHTML = `
+    <div class="istat"><span>Beklenen</span><strong>${trNum(a.beklenen.length)}</strong></div>
+    <div class="istat"><span>Okutulan</span><strong style="color:var(--tuz)">${trNum(a.okunanSayi)}</strong></div>
+    <div class="istat"><span>Yerinde</span><strong style="color:var(--ok)">${trNum(a.yerinde.length)}</strong></div>
+    <div class="istat"><span>Eksik</span><strong style="color:var(--hata)">${trNum(a.eksik.length)}</strong></div>
+    <div class="istat"><span>Fazla</span><strong style="color:var(--bidon)">${trNum(toplamFazla)}</strong></div>
+    <div class="istat"><span>Sayımda Çıkan</span><strong style="color:var(--uyari)">${trNum(a.sayimdaCikan.length)}</strong></div>`;
+
+  // Ürün bazlı fark listesi
+  $('urunFarkSayi').textContent = `${a.urunSatir.length} ürün`;
+  $('urunFarkListe').innerHTML = a.urunSatir.length
+    ? a.urunSatir.map(r => {
+        const rozet = [
+          r.eksik ? `<span style="color:var(--hata);font-weight:800">-${trNum(r.eksik)} eksik</span>` : '',
+          r.fazla ? `<span style="color:var(--bidon);font-weight:800">+${trNum(r.fazla)} fazla</span>` : ''
+        ].filter(Boolean).join(' · ') || '<span style="color:var(--ok);font-weight:800">Tam ✓</span>';
+        return `<div class="satir">
+          <div class="satir-sol">
+            <div style="font-weight:700;font-size:12.5px">${esc(r.urun)}</div>
+            <div class="kucuk">Beklenen: <b>${trNum(r.beklenen)}</b> · Fiili Okutulan: <b>${trNum(r.fiili)}</b></div>
+          </div>
+          <div class="satir-sag">${rozet}</div>
+        </div>`;
+      }).join('')
+    : '<div class="satir"><span class="kucuk">Bu depoda henüz karşılaştırılacak ürün yok.</span></div>';
+
+  // Bölge + Ürün bazlı eksikler
+  const grupListe = a.bolgeEksikGruplar || [];
+  const filtreEl = $('bolgeEksikFiltre');
+  const oncekiSecim = filtreEl ? filtreEl.value : '';
+  if(filtreEl){
+    const secenekler = ['<option value="">Tüm Eksik Bölgeler (' + grupListe.length + ' bölge)</option>']
+      .concat(grupListe.map(g => `<option value="${esc(g.bolge)}">${esc(g.bolge)} — ${trNum(g.toplamEksik)} bidon eksik</option>`));
+    filtreEl.innerHTML = secenekler.join('');
+    if(oncekiSecim && grupListe.some(g => g.bolge === oncekiSecim)) filtreEl.value = oncekiSecim;
+  }
+  const aktifFiltre = filtreEl ? filtreEl.value : '';
+  const gosterilenGruplar = aktifFiltre ? grupListe.filter(g => g.bolge === aktifFiltre) : grupListe;
+  $('bolgeUrunEksikSayi').textContent = a.eksik.length
+    ? `${grupListe.length} bölge · ${trNum(a.eksik.length)} eksik`
+    : 'Eksik yok ✓';
+  if(!grupListe.length){
+    $('bolgeUrunEksikListe').innerHTML = '<div class="satir"><span style="color:var(--ok);font-weight:700">✓ Hiçbir bölgede eksik bidon yok, tüm bölgeler tam!</span></div>';
+  } else {
+    $('bolgeUrunEksikListe').innerHTML = gosterilenGruplar.map(g => {
+      const urunSatirlari = g.urunler.map(u => `<div class="satir">
+        <div class="satir-sol">
+          <div style="font-weight:700;font-size:12.5px">${esc(u.urun)}</div>
+          <div class="kucuk">Beklenen: <b>${trNum(u.beklenen)}</b> · Okutulan: <b>${trNum(u.yerinde)}</b></div>
+        </div>
+        <div class="satir-sag"><span style="color:var(--hata);font-weight:800">-${trNum(u.eksik)} eksik</span></div>
+      </div>`).join('');
+      return `<div class="bolge-grup-baslik">
+        <span>📍 Bölge: ${esc(g.bolge)}</span>
+        <span>-${trNum(g.toplamEksik)} bidon eksik (Beklenen ${trNum(g.toplamBeklenen)} · Okutulan ${trNum(g.toplamYerinde)})</span>
+      </div>${urunSatirlari}`;
+    }).join('');
+  }
+
+  // Bölge kırılımı
+  $('bolgeOzetBaslik').textContent = `📍 ${depoEtiket} İçi Bölge Dağılımı (${a.bolgeSatir.length} bölge — bölge geçmişi korunur)`;
+  $('bolgeOzetListe').innerHTML = a.bolgeSatir.length
+    ? a.bolgeSatir.map(r => {
+        const rozet = [
+          r.eksik ? `<span style="color:var(--hata);font-weight:800">-${trNum(r.eksik)} eksik</span>` : '',
+          r.fazla ? `<span style="color:var(--bidon);font-weight:800">+${trNum(r.fazla)} fazla</span>` : ''
+        ].filter(Boolean).join(' · ') || '<span style="color:var(--ok);font-weight:800">Tam ✓</span>';
+        return `<div class="satir">
+          <div class="satir-sol"><b>${esc(r.bolge)}</b> <span class="kucuk">· Beklenen: ${trNum(r.beklenen)} · Okutulan: ${trNum(r.fiili)}</span></div>
+          <div class="satir-sag">${rozet}</div>
+        </div>`;
+      }).join('')
+    : '<div class="satir"><span class="kucuk">Bölge kaydı yok.</span></div>';
+
+  // Tarih bazlı farklar
+  const tFark = a.tarihSatir.filter(r => r.eksik > 0 || r.fazla > 0);
+  $('tarihFarkBaslik').textContent = `📅 Ürün + Tarih Bazlı Farklar (${tFark.length} fark grubu)`;
+  $('tarihFarkListe').innerHTML = tFark.length
+    ? tFark.slice(0, 150).map(r => {
+        const dTxt = [r.eksik ? `-${r.eksik} eksik` : '', r.fazla ? `+${r.fazla} fazla` : ''].filter(Boolean).join(' / ');
+        return `<div class="satir">
+          <div class="satir-sol"><b>${esc(r.tarih)}</b> · ${esc(r.urun)}</div>
+          <div class="satir-sag"><b>${esc(dTxt)}</b> <span class="kucuk">(Bek:${r.beklenen}, Fiili:${r.fiili})</span></div>
+        </div>`;
+      }).join('')
+    : '<div class="satir"><span style="color:var(--ok);font-weight:700">✓ Tarih bazında eksik veya fazla yok!</span></div>';
+
+  // Detay sekmeleri
+  const sekmeBtn = (kod, ad, sayi, renk) => {
+    const sec = aktifSekme === kod;
+    return `<button type="button" data-tab="${kod}" class="${sec ? '' : 'ikincil'}" style="${sec ? `background:${renk};color:#fff` : ''}">${ad} (${trNum(sayi)})</button>`;
+  };
+  $('detaySekmeBar').innerHTML =
+    sekmeBtn('eksik', '⚠ Eksik', a.eksik.length, '#C0352E') +
+    sekmeBtn('yerinde', '✓ Yerinde', a.yerinde.length, '#155B42') +
+    sekmeBtn('farkli', '📍 Farklı Depo', a.farkliDepo.length, '#2659B8') +
+    sekmeBtn('kayitsiz', '✕ Kayıtsız', a.kayitsiz.length, '#8E24AA') +
+    sekmeBtn('cikan', '🔄 Sayımda Çıkan', a.sayimdaCikan.length, '#B86F0E');
+
+  let hedef = [];
+  if(aktifSekme === 'eksik') hedef = a.eksik;
+  else if(aktifSekme === 'yerinde') hedef = a.yerinde;
+  else if(aktifSekme === 'farkli') hedef = a.farkliDepo;
+  else if(aktifSekme === 'kayitsiz') hedef = a.kayitsiz;
+  else hedef = a.sayimdaCikan;
+
+  const dilim = hedef.slice(0, detayLimit);
+  if(!hedef.length){
+    $('detayListe').innerHTML = `<div class="satir"><span class="kucuk">Bu sekmede kayıt bulunmuyor.</span></div>`;
+  } else if(aktifSekme === 'kayitsiz'){
+    $('detayListe').innerHTML = dilim.map(x => `<div class="satir">
+      <div class="satir-sol"><b>${esc(x.id)}</b><div class="kucuk">Sistemde kayıtlı değil · ${esc((x.meta && x.meta.cihaz) || '')} ${esc((x.meta && x.meta.not) || '')}</div></div>
+      <div class="satir-sag" style="color:var(--hata);font-weight:700">Kayıtsız Fazla</div>
+    </div>`).join('');
+  } else {
+    $('detayListe').innerHTML = dilim.map(b => {
+      const dKod = depoKoduBul(b);
+      const ekSag = aktifSekme === 'farkli'
+        ? `<span style="color:var(--bidon);font-weight:700">${esc(DEPO_AD[dKod] || dKod)}</span>`
+        : aktifSekme === 'cikan'
+          ? `<span style="color:var(--uyari);font-weight:700">→ ${esc(DEPO_AD[dKod] || dKod)}</span>`
+          : `<span class="kucuk">${esc(bolgeNorm(b.bolge) || '(bölgesiz)')}</span>`;
+      const alt = [urunNorm(b.urun), b.tarih, b.kisi, bolgeNorm(b.bolge) ? `Bölge: ${bolgeNorm(b.bolge)}` : ''].filter(Boolean).join(' · ');
+      return `<div class="satir">
+        <div class="satir-sol"><b>${esc(b.id)}</b><div class="kucuk">${esc(alt)}</div></div>
+        <div class="satir-sag">${ekSag}</div>
+      </div>`;
+    }).join('');
+  }
+
+  const kalan = Math.max(0, hedef.length - dilim.length);
+  $('dahaFazlaBtn').classList.toggle('gizle', !kalan);
+  if(kalan) $('dahaFazlaBtn').textContent = `Daha fazla göster (+${Math.min(100, kalan)} · kalan ${trNum(kalan)})`;
+
+  // Kopyalanabilir özet metni hazırla
+  const mSatir = [
+    `📦 ${depoEtiket.toUpperCase()} SAYIM FARK RAPORU (${simdiStr()})`,
+    `Beklenen: ${trNum(a.beklenen.length)} · Fiili Okutulan: ${trNum(a.okunanSayi)} · Yerinde: ${trNum(a.yerinde.length)}`,
+    `Eksik: ${trNum(a.eksik.length)} · Farklı Depo/Fazla: ${trNum(a.farkliDepo.length)} · Kayıtsız: ${trNum(a.kayitsiz.length)} · Sayımda Çıkan: ${trNum(a.sayimdaCikan.length)}`,
+    ''
+  ];
+  const exU = a.urunSatir.filter(r => r.eksik > 0);
+  const fzU = a.urunSatir.filter(r => r.fazla > 0);
+  if(exU.length){
+    mSatir.push('⚠️ EKSİK ÜRÜNLER:');
+    exU.forEach(r => mSatir.push(`• ${r.urun}: -${r.eksik} eksik (Beklenen ${r.beklenen}, Fiili ${r.fiili})`));
+    mSatir.push('');
+  }
+  if(a.bolgeEksikGruplar && a.bolgeEksikGruplar.length){
+    mSatir.push('📍 BÖLGE + ÜRÜN BAZLI EKSİKLER:');
+    a.bolgeEksikGruplar.forEach(g => {
+      mSatir.push(`• ${g.bolge} (${g.toplamEksik} bidon eksik):`);
+      g.urunler.forEach(u => mSatir.push(`   - ${u.urun}: -${u.eksik} eksik (Beklenen ${u.beklenen}, Okutulan ${u.yerinde})`));
+    });
+    mSatir.push('');
+  }
+  if(fzU.length){
+    mSatir.push('➕ FAZLA / FARKLI DEPO ÜRÜNLER:');
+    fzU.forEach(r => mSatir.push(`• ${r.urun}: +${r.fazla} fazla (Beklenen ${r.beklenen}, Fiili ${r.fiili})`));
+    mSatir.push('');
+  }
+  if(!exU.length && !fzU.length) mSatir.push('✓ Depoda eksik veya fazla yok, tüm ürünler tam!');
+  sonRaporMetni = mSatir.join('\n');
+}
+
+/* ---------- QR KOD İŞLEME ---------- */
+const sonDup = {};
+function kodIsle(hamKod, kameradan){
+  const temiz = idTemizle(hamKod);
+  if(!temiz) return;
+  if(kameradan && !bidonKoduMu(temiz)) return; // Sayımda bölge QR'larını yoksay (depo bazlı sayım)
+
+  let b = bul(temiz);
+  let id = b ? String(b.id) : temiz;
+  if(!b && !kameradan){
+    const kisa = kisaIdBul(temiz);
+    if(kisa){ b = kisa; id = String(kisa.id); }
+  }
+
+  const simdi = Date.now(), ara = simdi - (sonDup[id] || 0);
+  sonDup[id] = simdi;
+
+  const ot = oturumAl(aktifDepo);
+  if(ot.kayitlar[id]){
+    const eski = ot.kayitlar[id];
+    if(kameradan && ara > 3000){
+      const cNot = eski.cihaz && eski.cihaz !== CIHAZ_KODU ? `${eski.cihaz} tarafından sayıldı` : 'Bu sayımda zaten okundu';
+      camBildir('info', '↺ ' + id, cNot);
+    } else if(!kameradan){
+      mesaj('islemMesaj', `${id} bu sayımda zaten okutulmuş (${eski.cihaz || CIHAZ_KODU} · ${(eski.zaman || '').slice(11, 16)}).`, 'uyari');
+    }
+    return;
+  }
+
+  ot.kayitlar[id] = {
+    zaman: simdiStr(),
+    cihaz: CIHAZ_KODU,
+    op: AYAR.operator || '',
+    not: ($('sayimNotInput') ? $('sayimNotInput').value.trim() : '')
+  };
+  oturumKaydetGec(aktifDepo);
+
+  const bSon = b || bul(id);
+  if(!bSon){
+    bip(false);
+    camBildir('err', '✕ ' + id + ' (Kayıtsız Fazla)', 'Sistemde kayıtlı değil');
+    if(!kameradan) mesaj('islemMesaj', `✕ ${id} sistemde kayıtlı değil (Kayıtsız Fazla olarak eklendi).`, 'hata');
+  } else {
+    const dKod = depoKoduBul(bSon);
+    const bol = bolgeNorm(bSon.bolge) || '(bölgesiz)';
+    if(dKod === aktifDepo){
+      bip(true);
+      camBildir('ok', `✓ ${id} (${aktifDepo} Depo · ${bol})`, [urunNorm(bSon.urun), bSon.tarih].filter(Boolean).join(' · '));
+      if(!kameradan) mesaj('islemMesaj', `✓ ${id} okutuldu (${aktifDepo} Depo · ${bol} · ${urunNorm(bSon.urun)}).`, 'bilgi');
+    } else {
+      bip(false);
+      camBildir('warn', `📍 ${id} (Farklı Depo: ${dKod})`, `Kayıtlı: ${DEPO_AD[dKod] || dKod} · ${bol} · ${urunNorm(bSon.urun) || ''}`);
+      if(!kameradan) mesaj('islemMesaj', `📍 ${id} farklı depoda kayıtlı: ${DEPO_AD[dKod] || dKod} (${bol}).`, 'uyari');
+    }
+  }
+  ekraniCiz();
+}
+
+/* ---------- KAMERA (OCR'SIZ HIZLI QR) ---------- */
+let akim = null, bd = null, cv = null, cx = null, fenerAcik = false;
+async function kameraAc(){
+  if(akim) return;
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    mesaj('islemMesaj', 'Bu tarayıcıda canlı kamera açılamadı. Aşağıdan ID yazarak ekleyebilirsiniz.', 'hata');
+    return;
+  }
+  try{
+    try{ akim = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:720 } }, audio:false }); }
+    catch(e){ akim = await navigator.mediaDevices.getUserMedia({ video:true, audio:false }); }
+  }catch(e){
+    mesaj('islemMesaj', 'Kamera izni verilmedi veya açılamadı: ' + e.name, 'hata');
+    akim = null; return;
+  }
+  const v = $('video');
+  v.srcObject = akim;
+  $('camWrap').classList.remove('gizle');
+  $('kamAcBtn').textContent = '📷 Kamera Açık ✓';
+  $('kamAcBtn').disabled = true;
+  try{ await v.play(); }catch(e){}
+
+  const iz = akim.getVideoTracks()[0];
+  let cap = {};
+  try{ cap = iz.getCapabilities ? iz.getCapabilities() : {}; }catch(e){}
+  const hasTorch = !!cap.torch, hasZoom = !!(cap.zoom && cap.zoom.max > cap.zoom.min);
+  $('kamAraclar').classList.toggle('gizle', !hasTorch && !hasZoom);
+  $('fenerBtn').classList.toggle('gizle', !hasTorch);
+  if(hasZoom){
+    $('zoomInput').classList.remove('gizle');
+    $('zoomInput').min = cap.zoom.min; $('zoomInput').max = Math.min(4, cap.zoom.max);
+    $('zoomInput').step = cap.zoom.step || 0.1; $('zoomInput').value = cap.zoom.min;
+  } else { $('zoomInput').classList.add('gizle'); }
+
+  bd = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats:['qr_code'] }) : null;
+  cv = document.createElement('canvas');
+  cx = cv.getContext('2d', { willReadFrequently:true });
+  mesaj('islemMesaj', '');
+  kameraTara();
+}
+
+function kameraDurdur(){
+  if(akim){ akim.getTracks().forEach(t => t.stop()); akim = null; }
+  $('camWrap').classList.add('gizle');
+  $('camToast').classList.add('gizle');
+  $('kamAraclar').classList.add('gizle');
+  $('kamAcBtn').textContent = '📷 Kamerayı Aç';
+  $('kamAcBtn').disabled = false;
+  fenerAcik = false;
+  $('fenerBtn').textContent = '🔦 Fener';
+}
+
+async function kameraTara(){
+  if(!akim) return;
+  const v = $('video');
+  try{
+    if(v.readyState >= 2 && v.videoWidth){
+      const o = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
+      cv.width = Math.round(v.videoWidth * o);
+      cv.height = Math.round(v.videoHeight * o);
+      cx.drawImage(v, 0, 0, cv.width, cv.height);
+      let kodlar = [];
+      if(bd){
+        const res = await bd.detect(cv);
+        kodlar = res.map(x => x.rawValue);
+      } else if(typeof jsQR !== 'undefined'){
+        for(let n = 0; n < 2; n++){
+          const d = cx.getImageData(0, 0, cv.width, cv.height);
+          const r = jsQR(d.data, d.width, d.height, { inversionAttempts:'dontInvert' });
+          if(!r) break;
+          kodlar.push(r.data);
+          const l = r.location, xs = [l.topLeftCorner.x, l.topRightCorner.x, l.bottomLeftCorner.x, l.bottomRightCorner.x], ys = [l.topLeftCorner.y, l.topRightCorner.y, l.bottomLeftCorner.y, l.bottomRightCorner.y];
+          const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, hh = Math.max(...ys) - y0, pad = Math.max(w, hh) * 0.25;
+          cx.fillStyle = '#808080'; cx.fillRect(x0 - pad, y0 - pad, w + 2 * pad, hh + 2 * pad);
+        }
+      }
+      [...new Set(kodlar.map(idTemizle).filter(Boolean))].forEach(k => kodIsle(k, true));
+    }
+  }catch(e){ console.warn(e); }
+  if(akim) setTimeout(kameraTara, 110);
+}
+
+/* ---------- EXCEL & JSON DIŞA / İÇE AKTARMA ---------- */
+function bidonExcelSatir(b, ek){
+  const st = stokCoz(b.urun);
+  const dKod = depoKoduBul(b);
+  return Object.assign({
+    'Bidon ID': b.id,
+    'Depo': DEPO_AD[dKod] || dKod,
+    'Bölge': bolgeNorm(b.bolge) || '(bölgesiz)',
+    'Durum': DURUM_AD[etkinDurum(b)] || etkinDurum(b),
+    'Stok Kodu': st.kod || '-',
+    'Stok Adı': st.ad || b.urun || '',
+    'Ürün (Kod + Ad)': st.tam || b.urun || '',
+    'Seri No': b.tarih || '',
+    'Kişi': trBuyuk(b.kisi),
+    'Menşe': trBuyuk(b.mense),
+    'İlk Kayıt': b.giris || '',
+    'Son Hareket': b.son || ''
+  }, ek || {});
+}
+
+function excelIndir(){
+  if(typeof XLSX === 'undefined'){ alert('Excel kütüphanesi yüklenemedi (internet bağlantısı gerekir).'); return; }
+  const a = depoSayimAnaliz();
+  const ot = a.oturum;
+  const depoEtiket = DEPO_AD[aktifDepo] || (aktifDepo + ' Depo');
+  const toplamFazla = a.farkliDepo.length + a.kayitsiz.length;
+
+  const ozet = [
+    { 'Metrik': 'Sayılan Depo', 'Değer': depoEtiket },
+    { 'Metrik': 'Sayım Başlangıcı', 'Değer': ot.baslangic || '' },
+    { 'Metrik': 'Rapor Zamanı', 'Değer': simdiStr() },
+    { 'Metrik': 'Sistemde Beklenen', 'Değer': a.beklenen.length },
+    { 'Metrik': 'Toplam Fiili Okutulan (Tekil)', 'Değer': a.okunanSayi },
+    { 'Metrik': 'Yerinde Bulunan', 'Değer': a.yerinde.length },
+    { 'Metrik': 'Eksik (Bulunamayan)', 'Değer': a.eksik.length },
+    { 'Metrik': 'Fazla — Farklı Depodan Gelen', 'Değer': a.farkliDepo.length },
+    { 'Metrik': 'Fazla — Kayıtsız QR', 'Değer': a.kayitsiz.length },
+    { 'Metrik': 'Toplam Fazla', 'Değer': toplamFazla },
+    { 'Metrik': 'Sayım Süresince Çıkan / Hareket Gören', 'Değer': a.sayimdaCikan.length },
+    { 'Metrik': 'Net Fark (Fiili - Beklenen)', 'Değer': a.okunanSayi - a.beklenen.length }
+  ];
+
+  const urunSayfa = a.urunSatir.map(r => {
+    const st = stokCoz(r.urun);
+    return {
+      'Stok Kodu': st.kod || '-',
+      'Stok Adı': st.ad || r.urun,
+      'Ürün (Kod + Ad)': r.urun,
+      'Beklenen': r.beklenen,
+      'Fiili Okutulan': r.fiili,
+      'Yerinde': r.yerinde,
+      'Eksik (-)': r.eksik,
+      'Fazla (+)': r.fazla,
+      'Net Fark': r.net,
+      'Durum': r.durum
+    };
+  });
+
+  const bolgeSayfa = a.bolgeSatir.map(r => ({
+    'Bölge': r.bolge,
+    'Beklenen': r.beklenen,
+    'Fiili Okutulan': r.fiili,
+    'Yerinde': r.yerinde,
+    'Eksik (-)': r.eksik,
+    'Fazla (+)': r.fazla,
+    'Net Fark': r.net,
+    'Durum': r.durum
+  }));
+
+  const tarihSayfa = a.tarihSatir.map(r => {
+    const st = stokCoz(r.urun);
+    return {
+      'Stok Kodu': st.kod || '-',
+      'Stok Adı': st.ad || r.urun,
+      'Üretim Tarihi': r.tarih,
+      'Beklenen': r.beklenen,
+      'Fiili Okutulan': r.fiili,
+      'Yerinde': r.yerinde,
+      'Eksik (-)': r.eksik,
+      'Fazla (+)': r.fazla,
+      'Net Fark': r.net,
+      'Durum': r.durum
+    };
+  });
+
+  const kayitMeta = id => {
+    const m = (ot.kayitlar && ot.kayitlar[String(id)]) || {};
+    return { 'Okutan Cihaz': m.cihaz || '', 'Okutan': m.op || '', 'Okutma Zamanı': m.zaman || '', 'Sayım Notu': m.not || '' };
+  };
+
+  const bolgeUrunSayfa = (a.bolgeUrunSatir || []).map(r => {
+    const st = stokCoz(r.urun);
+    return {
+      'Bölge': r.bolge,
+      'Stok Kodu': st.kod || '-',
+      'Stok Adı': st.ad || r.urun,
+      'Ürün (Kod + Ad)': r.urun,
+      'Beklenen': r.beklenen,
+      'Okutulan (Yerinde)': r.yerinde,
+      'Eksik (-)': r.eksik,
+      'Durum': r.durum
+    };
+  });
+
+  const sayfalar = [
+    ['Sayım Özeti', ozet],
+    ['Ürün Fark Raporu', urunSayfa],
+    ['Bölge Özeti', bolgeSayfa],
+    ['Bölge+Ürün Eksik', bolgeUrunSayfa],
+    ['Tarih Bazlı Farklar', tarihSayfa],
+    ['Eksikler (Detay)', a.eksik.map(b => bidonExcelSatir(b))],
+    ['Farklı Depo (Fazla)', a.farkliDepo.map(b => bidonExcelSatir(b, Object.assign({ 'Sayılan Depo': depoEtiket }, kayitMeta(b.id))))],
+    ['Kayıtsızlar (Fazla)', a.kayitsiz.map(x => Object.assign({ 'Bidon ID': x.id, 'Sayılan Depo': depoEtiket, 'Not': 'Sistemde kayıtlı değil' }, kayitMeta(x.id)))],
+    ['Sayımda Çıkanlar', a.sayimdaCikan.map(b => bidonExcelSatir(b, { 'Açıklama': 'Sayım başladıktan sonra hareket gördü' }))],
+    ['Yerinde Bulunanlar', a.yerinde.map(b => bidonExcelSatir(b, kayitMeta(b.id)))]
+  ];
+
+  const wb = XLSX.utils.book_new();
+  sayfalar.forEach(([ad, rows]) => {
+    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Bilgi': 'Kayıt yok' }]);
+    XLSX.utils.book_append_sheet(wb, ws, ad.slice(0, 31));
+  });
+  XLSX.writeFile(wb, `depo-sayim-${aktifDepo}-${bugunISO()}.xlsx`);
+}
+
+function jsonIndir(){
+  const ot = oturumAl(aktifDepo);
+  const adet = Object.keys(ot.kayitlar || {}).length;
+  if(!adet){ mesaj('birlestirMesaj', 'İndirilecek okutma kaydı henüz yok.', 'uyari'); return; }
+  const paket = {
+    tip: 'YAKAMOZ_DEPO_SAYIM_V1',
+    depo: aktifDepo,
+    cihaz: CIHAZ_KODU,
+    operator: AYAR.operator,
+    baslangic: ot.baslangic,
+    disaAktarimZamani: simdiStr(),
+    adet,
+    kayitlar: ot.kayitlar
+  };
+  const blob = new Blob([JSON.stringify(paket, null, 2)], { type:'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `sayim-depo${aktifDepo}-${CIHAZ_KODU}-${bugunISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+  mesaj('birlestirMesaj', `✓ ${trNum(adet)} bidonluk sayım dosyası indirildi. Diğer cihazda veya bilgisayarda birleştirebilirsiniz.`, 'bilgi');
+}
+
+async function jsonBirlestir(dosyalar){
+  if(!dosyalar || !dosyalar.length) return;
+  const ot = oturumAl(aktifDepo);
+  let yeniEklenen = 0, mukerrer = 0, dosyaSay = 0, uyariDepo = [];
+  for(const f of dosyalar){
+    try{
+      const txt = await f.text();
+      const j = JSON.parse(txt);
+      if(!j || !j.kayitlar || typeof j.kayitlar !== 'object') continue;
+      if(j.depo && String(j.depo) !== String(aktifDepo)){
+        uyariDepo.push(`${f.name} (${j.depo} Depo)`);
+        if(!confirm(`"${f.name}" dosyası ${j.depo} Depo için alınmış; yine de şu anki ${aktifDepo} Depo sayımına birleştirilsin mi?`)) continue;
+      }
+      dosyaSay++;
+      if(j.baslangic && (!ot.baslangic || j.baslangic < ot.baslangic)) ot.baslangic = j.baslangic;
+      Object.entries(j.kayitlar).forEach(([id, meta]) => {
+        const temizId = String(id || '').trim();
+        if(!temizId) return;
+        if(ot.kayitlar[temizId]){
+          mukerrer++;
+        } else {
+          ot.kayitlar[temizId] = Object.assign({ zaman:simdiStr(), cihaz:j.cihaz || 'DIĞER', op:j.operator || '', not:'' }, meta || {});
+          yeniEklenen++;
+        }
+      });
+    }catch(err){
+      console.warn('JSON birlestirme hatasi:', err);
+    }
+  }
+  await oturumKaydetHemen(aktifDepo);
+  ekraniCiz();
+  mesaj('birlestirMesaj',
+    `✓ ${dosyaSay} cihaz dosyası birleştirildi: +${trNum(yeniEklenen)} yeni bidon eklendi, ${trNum(mukerrer)} ortak/mükerrer okuma tekilleştirildi. Toplam tekil okutma: ${trNum(Object.keys(ot.kayitlar).length)}.`,
+    'bilgi');
+}
+
+/* ---------- OLAY DİNLEYİCİLERİ ---------- */
+function ayarFormDoldur(){
+  $('sUrl').value = AYAR.url;
+  $('sSifre').value = AYAR.sifre;
+  $('sOp').value = AYAR.operator;
+  $('sPithanaKodlar').value = AYAR.pithanaKodlar;
+}
+
+$('ayarAcBtn').onclick = () => { ayarFormDoldur(); $('ayarPanel').classList.toggle('gizle'); };
+$('ayarKapatBtn').onclick = () => $('ayarPanel').classList.add('gizle');
+
+$('baglantiTestBtn').onclick = async () => {
+  const u = $('sUrl').value.trim(), p = $('sSifre').value.trim();
+  if(!u || !p){ mesaj('ayarMesaj', 'Önce adres ve şifre girin.', 'hata'); return; }
+  mesaj('ayarMesaj', 'Sunucu bağlantısı test ediliyor…', 'uyari');
+  try{
+    const res = await sunucudanListeCek(u, p);
+    mesaj('ayarMesaj', `✓ Bağlantı başarılı! ${trNum(res.bidonlar.length)} bidon okundu.`, 'bilgi');
+  }catch(err){
+    mesaj('ayarMesaj', '✗ ' + err.message, 'hata');
+  }
+};
+
+$('ayarKaydetBtn').onclick = () => {
+  const u = $('sUrl').value.trim(), p = $('sSifre').value.trim();
+  if(!u || !p){ mesaj('ayarMesaj', 'Adres ve şifre boş bırakılamaz.', 'hata'); return; }
+  AYAR.url = u;
+  AYAR.sifre = p;
+  AYAR.operator = $('sOp').value.trim() || 'Yakamoz Sayım';
+  AYAR.pithanaKodlar = $('sPithanaKodlar').value.trim() || 'PİTHANA, 113';
+  try{
+    localStorage.setItem('bt_url', AYAR.url);
+    localStorage.setItem('bt_sifre', AYAR.sifre);
+    localStorage.setItem('bt_op', AYAR.operator);
+    localStorage.setItem('bt_pithana_kodlar', AYAR.pithanaKodlar);
+  }catch(e){}
+  $('ayarPanel').classList.add('gizle');
+  veriyiYukle(false);
+};
+
+$('veriYenileBtn').onclick = () => veriyiYukle(false);
+
+$('depoKartlar').onclick = e => {
+  const btn = e.target.closest('.depo-kart');
+  if(!btn) return;
+  aktifDepo = btn.dataset.depo;
+  detayLimit = 100;
+  try{ localStorage.setItem('bt_sayim_aktif_depo', aktifDepo); }catch(err){}
+  mesaj('islemMesaj', '');
+  ekraniCiz();
+};
+
+$('kamAcBtn').onclick = kameraAc;
+$('kamDurdurBtn').onclick = kameraDurdur;
+$('fenerBtn').onclick = async () => {
+  if(!akim) return;
+  try{
+    fenerAcik = !fenerAcik;
+    await akim.getVideoTracks()[0].applyConstraints({ advanced:[{ torch:fenerAcik }] });
+    $('fenerBtn').textContent = fenerAcik ? '🔦 Feneri Kapat' : '🔦 Fener';
+  }catch(e){ fenerAcik = false; }
+};
+$('zoomInput').oninput = () => {
+  try{ akim.getVideoTracks()[0].applyConstraints({ advanced:[{ zoom:+$('zoomInput').value }] }); }catch(e){}
+};
+
+$('elleEkleBtn').onclick = () => {
+  const v = $('elleIdInput').value.trim();
+  if(!v) return;
+  kodIsle(v, false);
+  $('elleIdInput').value = '';
+  $('elleIdInput').focus();
+};
+$('elleIdInput').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('elleEkleBtn').click(); } };
+
+$('sonOkutulanListe').onclick = e => {
+  const btn = e.target.closest('[data-sil-id]');
+  if(!btn) return;
+  const id = btn.dataset.silId;
+  const ot = oturumAl(aktifDepo);
+  if(ot.kayitlar[id]){
+    delete ot.kayitlar[id];
+    oturumKaydetGec(aktifDepo);
+    ekraniCiz();
+  }
+};
+
+$('oturumSifirlaBtn').onclick = async () => {
+  const ot = oturumAl(aktifDepo);
+  const n = Object.keys(ot.kayitlar || {}).length;
+  if(!n){ mesaj('islemMesaj', 'Bu depoda sıfırlanacak okutma yok.', 'bilgi'); return; }
+  if(!confirm(`${DEPO_AD[aktifDepo] || aktifDepo} için okutulmuş ${trNum(n)} bidonluk sayım oturumu sıfırlansın mı?\n(İsterseniz önce "Bu Cihazın Sayımını İndir" ile yedek alabilirsiniz.)`)) return;
+  oturumlar[aktifDepo] = { depo:aktifDepo, baslangic:simdiStr(), sonGuncelleme:simdiStr(), kayitlar:{}, birlesenCihazlar:[] };
+  await oturumKaydetHemen(aktifDepo);
+  mesaj('islemMesaj', `✓ ${DEPO_AD[aktifDepo]} için yeni sayım oturumu başlatıldı.`, 'bilgi');
+  ekraniCiz();
+};
+
+$('detaySekmeBar').onclick = e => {
+  const b = e.target.closest('button[data-tab]');
+  if(!b) return;
+  aktifSekme = b.dataset.tab;
+  detayLimit = 100;
+  ekraniCiz();
+};
+$('dahaFazlaBtn').onclick = () => { detayLimit += 100; ekraniCiz(); };
+$('bolgeEksikFiltre').onchange = () => ekraniCiz();
+
+$('raporKopyalaBtn').onclick = async () => {
+  if(!sonRaporMetni) return;
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(sonRaporMetni);
+      const b = $('raporKopyalaBtn'), eski = b.textContent;
+      b.textContent = '✓ Kopyalandı';
+      setTimeout(() => { b.textContent = eski; }, 1800);
+      return;
+    }
+  }catch(e){}
+  prompt('Özeti kopyalamak için seçin:', sonRaporMetni);
+};
+
+$('excelIndirBtn').onclick = excelIndir;
+$('jsonIndirBtn').onclick = jsonIndir;
+$('jsonBirlestirBtn').onclick = () => $('jsonDosyaInput').click();
+$('jsonDosyaInput').onchange = async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if(files.length) await jsonBirlestir(files);
+};
+
+window.addEventListener('pagehide', () => {
+  if(akim) kameraDurdur();
+  oturumKaydetHemen(aktifDepo);
+});
+
+/* ---------- BAŞLANGIÇ ---------- */
+(async () => {
+  // 1) Kayıtlı 4 depo sayım oturumunu IndexedDB'den geri yükle (ertesi gün kaldığın yerden devam)
+  for(const d of ['104', '113', '106', '101']){
+    const kayitli = await sayimIdbOku('OTURUM_' + d);
+    if(kayitli && kayitli.kayitlar) oturumlar[d] = kayitli;
+  }
+  // 2) Önce önbellekten (varsa) anında aç
+  const sonCache = await sayimIdbOku('SON_VERI_CACHE');
+  if(sonCache && sonCache.db && Array.isArray(sonCache.db.bidonlar) && sonCache.db.bidonlar.length){
+    DB = sonCache.db;
+    bidonIndeksle();
+    $('veriDurumEtiket').textContent = `Hafıza: ${trNum(DB.bidonlar.length)} bidon`;
+    ekraniCiz();
+  } else {
+    // Ana uygulamanın IndexedDB kasasından salt okunur başlangıç yüklemesi
+    const ana = await anaKasaSaltOkunurOku();
+    if(ana && Array.isArray(ana.bidonlar) && ana.bidonlar.length){
+      DB = { bidonlar:ana.bidonlar, hareketler:ana.hareketler || [], sonNo:ana.sonNo || {}, urunler:ana.urunler || [] };
+      bidonIndeksle();
+      $('veriDurumEtiket').textContent = `Ana hafıza: ${trNum(DB.bidonlar.length)} bidon`;
+      ekraniCiz();
+    } else {
+      ekraniCiz();
+    }
+  }
+  // 3) Online ise sunucudan güncel listeyi çek
+  if(navigator.onLine) await veriyiYukle(true);
+})();
+</script>
+</body>
+</html>
